@@ -8,6 +8,7 @@
     <ID>AvoidReferentialEquality:PolyPlusSentry.kt:PolyPlusSentry$it !== throwable.message</ID>
     <ID>ComplexCondition:CosmeticOrigin.kt:CosmeticOrigin$x == 0f &amp;&amp; y == 0f &amp;&amp; z == 0f &amp;&amp; xRot == 0f &amp;&amp; yRot == 0f &amp;&amp; zRot == 0f &amp;&amp; xScale == 1f &amp;&amp; yScale == 1f &amp;&amp; zScale == 1f</ID>
     <ID>ComplexCondition:PartyVoice.kt:PartyVoice$current.inVoice == inVoice &amp;&amp; current.transport == transport &amp;&amp; current.muted == muted &amp;&amp; current.deafened == deafened &amp;&amp; current.micBlocked == micBlocked &amp;&amp; current.micSilent == silent &amp;&amp; current.blockedNotice == notice &amp;&amp; current.talking == talkingNow &amp;&amp; current.speaking == speaking &amp;&amp; current.noticeOpen == noticeOpen</ID>
+    <ID>ComposableNaming:ClientImportStandIns.kt:@Composable private fun icons</ID>
     <ID>ComposableNaming:OverlayScreen.kt:OverlayScreen$@Composable protected abstract fun content</ID>
     <ID>ComposableParamOrder:LobbyDock.kt:@Composable internal fun DockTile</ID>
     <ID>ComposableParamOrder:LobbyKit.kt:@Composable internal fun LobbyIcon</ID>
@@ -117,6 +118,7 @@
     <ID>InjectDispatcher:PolyAuthorization.kt:PolyAuthorization$IO</ID>
     <ID>InjectDispatcher:PolyPlusClient.kt:PolyPlusClient$Default</ID>
     <ID>InjectDispatcher:PolyPlusClient.kt:PolyPlusClient$IO</ID>
+    <ID>InjectDispatcher:PolyPlusMainMenuScreen.kt:IO</ID>
     <ID>InjectDispatcher:PolyPlusMainMenuScreen.kt:MainMenuServerPings$IO</ID>
     <ID>InjectDispatcher:PolyPlusMainMenuScreen.kt:PolyPlusMainMenuScreen$IO</ID>
     <ID>InjectDispatcher:ReplayLibrary.kt:ReplayLibrary$IO</ID>
@@ -137,6 +139,7 @@
     <ID>InstanceOfCheckForException:LobbyScene.kt:LobbyScene$error is VirtualMachineError</ID>
     <ID>LambdaParameterEventTrailing:AccountSwitcher.kt:onClick: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:EventGrid.kt:onSelect: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:GlassModePicker.kt:onSelect: (Boolean) -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:LeftPane.kt:onSelect: (LeftTab) -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:LobbyConsent.kt:onAccepted: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:LobbyFeaturedCard.kt:onDismiss: () -&gt; Unit</ID>
@@ -147,9 +150,11 @@
     <ID>LambdaParameterEventTrailing:PolyPlusMainMenuScreen.kt:onAccounts: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:PolyPlusOnboardingScreen.kt:onClick: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:PolyPlusOnboardingScreen.kt:onFinished: () -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:PreviewZoom.kt:onClick: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:SingleplayerCards.kt:onClick: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:SocialParty.kt:onChange: (Float) -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:SoundboardPane.kt:onChange: (Float) -&gt; Unit</ID>
+    <ID>LambdaParameterEventTrailing:TweakStage.kt:onClick: () -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:VoicePane.kt:onSelect: (VoiceInputMode) -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:WardrobeCapes.kt:onStatus: (String) -&gt; Unit</ID>
     <ID>LambdaParameterEventTrailing:WardrobeStorePanels.kt:onCheckout: () -&gt; Unit</ID>
@@ -179,7 +184,6 @@
     <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { "commands.publish.started.lan"</ID>
     <ID>MayBeConstant:HostWorldManager.kt:HostWorldManager$private val PUBLISH_STARTED_KEY = //? if &gt;= 26.2 { /*"commands.publish.started.lan" *///?} else "commands.publish.started"</ID>
     <ID>MemberNameEqualsClassName:PolyRender.kt:PoseStack.Pose$fun pose: Matrix4f</ID>
-    <ID>MissingReadOnlyComposable:PolyPlusOnboardingScreen.kt:@Composable private fun cardSpeech: String</ID>
     <ID>MissingReadOnlyComposable:SocialLook.kt:@Composable internal fun socialRowFilled: Boolean</ID>
     <ID>MissingReadOnlyComposable:SocialLook.kt:@Composable internal fun threadTime: String?</ID>
     <ID>ModifierComposed:A11y.kt:internal fun Modifier.a11yRoot: Modifier</ID>
@@ -205,17 +209,27 @@
     <ID>ModifierReused:LobbyServerRow.kt:Row( modifier .fillMaxWidth() .height(FolderHeaderHeight) .hoverable(hover.interactionSource) .control("${slot.label}, ${slot.count}, ${if (collapsed) "collapsed" else "expanded"}", servers::toggleSponsored, shape = shape) .rowFrame(false, hover.hovered, shape) .padding(start = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), ) { HeaderChevron(collapsed) Text(slot.label, style = PolyTheme.current.typography.body.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false) Text(slot.count.toString(), color = PolyTheme.current.mutedText, style = PolyTheme.current.typography.small, maxLines = 1, softWrap = false) }</ID>
     <ID>ModifierWithoutDefault:AuraColorPicker.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ClaimReveal.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ClientImportHuds.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ClientWatermark.kt:ClientWatermark$modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ClockWidget.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:EmojiAtlas.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:EventGrid.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:EventRewards.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:EventsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:GlassModePicker.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LeftPane.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LiveImportBackdrop.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LivePauseBackdrop.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LivePlayer.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LiveScene.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LiveTweak.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LiveWorld.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LiveWorldShield.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyChat.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyChrome.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyConsent.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyFeaturedCard.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:LobbyHomeBackdrop.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyKit.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyLinkedMod.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:LobbyMultiplayerPage.kt:modifier: Modifier</ID>
@@ -240,6 +254,7 @@
     <ID>ModifierWithoutDefault:MenuWidgets.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:NewsCards.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:NewsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:OnboardingLookTransition.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:OverviewPane.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:PackBody.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:PartyPane.kt:modifier: Modifier</ID>
@@ -248,9 +263,15 @@
     <ID>ModifierWithoutDefault:PlayerPreview.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:PolyPlusMainMenuScreen.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:PolyPlusOnboardingScreen.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:PreviewZoom.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:RealmsBody.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RenderBlocksOffscreen.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RenderFire.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:RenderScreen.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ReplaysCards.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ReplaysPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ScreenMiniatures.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:ScreensCard.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:SettingsBody.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:ShellFrame.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:SingleplayerCards.kt:modifier: Modifier</ID>
@@ -266,6 +287,7 @@
     <ID>ModifierWithoutDefault:SocialWindow.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:SoundboardPane.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:StatsPage.kt:modifier: Modifier</ID>
+    <ID>ModifierWithoutDefault:TweakStage.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:VoicePane.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:WardrobeCapes.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:WardrobeGrid.kt:modifier: Modifier</ID>
@@ -277,30 +299,27 @@
     <ID>ModifierWithoutDefault:WardrobeWheelEditor.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:WidgetColumn.kt:modifier: Modifier</ID>
     <ID>ModifierWithoutDefault:WorldPane.kt:modifier: Modifier</ID>
+    <ID>MultipleEmitters:ClientImportPage.kt:@Composable private fun ClientImportBody</ID>
     <ID>MultipleEmitters:EmojiAtlas.kt:@OptIn(ExperimentalLayoutApi::class) @Composable internal fun SocialEmojiText</ID>
     <ID>MultipleEmitters:InvitesCard.kt:@Composable internal fun InviteRow</ID>
     <ID>MultipleEmitters:LobbyTour.kt:@Composable internal fun TourLayer</ID>
     <ID>MultipleEmitters:LobbyTour.kt:@Composable private fun Spotlight</ID>
     <ID>MultipleEmitters:MarketplaceKit.kt:@Composable private fun BundleDetail</ID>
     <ID>MultipleEmitters:MarketplaceKit.kt:@Composable private fun ItemDetail</ID>
+    <ID>MultipleEmitters:OnboardingCardFlow.kt:@Composable internal fun CardTopBar</ID>
     <ID>MultipleEmitters:PausePerformance.kt:@Composable private fun PanelSection</ID>
     <ID>MultipleEmitters:PauseSceneCheck.kt:@Composable private fun Categories</ID>
     <ID>MultipleEmitters:PauseStepBack.kt:@Composable private fun StepBackRows</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable internal fun Header</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun AccessibilityPage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun BlockHighlightPage</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun BottomNavigation</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun DonePage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun GuidePage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun Header</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun HudFirstPage</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun LockupHeader</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun LookAndFeelPage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun ModOrderPage</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun MotionBlurPage</ID>
     <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun OptimizingPage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun ScreensPage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun SprintPage</ID>
-    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun WatermarkPage</ID>
+    <ID>MultipleEmitters:PolyPlusOnboardingScreen.kt:@Composable private fun UiScaleSection</ID>
+    <ID>MultipleEmitters:ScreensCard.kt:@Composable internal fun ScreensCard</ID>
     <ID>MultipleEmitters:ServerEditDialog.kt:@Composable private fun ServerFields</ID>
     <ID>MultipleEmitters:SocialAddFriend.kt:@Composable private fun ReferralSection</ID>
     <ID>MultipleEmitters:SocialParty.kt:@Composable private fun DevicePicker</ID>
@@ -356,7 +375,6 @@
     <ID>ParameterNaming:LobbyMusicButton.kt:onVolumeDone: () -&gt; Unit</ID>
     <ID>ParameterNaming:LobbySceneKit.kt:onDeleted: () -&gt; Unit</ID>
     <ID>ParameterNaming:MenuWardrobePage.kt:onAccepted: () -&gt; Unit</ID>
-    <ID>ParameterNaming:PolyPlusOnboardingScreen.kt:onEnabled: (Boolean) -&gt; Unit</ID>
     <ID>ParameterNaming:PolyPlusOnboardingScreen.kt:onFinished: () -&gt; Unit</ID>
     <ID>ParameterNaming:SocialHostFlow.kt:onHosted: () -&gt; Unit</ID>
     <ID>ParameterNaming:SocialParty.kt:onPicked: () -&gt; Unit</ID>
@@ -494,10 +512,6 @@
     <ID>UnusedPrivateProperty:PartyJoin.kt:PartyJoin$private const val SAVING_LEVEL = "menu.savingLevel"</ID>
     <ID>UnusedPrivateProperty:PetPathQueueTest.kt:PetPathQueueTest.Crowd$val</ID>
     <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:PolyPlusOnboardingScreen$private var firstFrameDrawn = false</ID>
-    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_GAP = 6f</ID>
-    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_INSET = 10f</ID>
-    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_ITEM_HEIGHT = 26f</ID>
-    <ID>UnusedPrivateProperty:PolyPlusOnboardingScreen.kt:private const val CARD_MENU_PADDING = 5f</ID>
     <ID>UnusedPrivateProperty:ServerStatusProbe.kt:ServerStatusProbe$private val minecraft: Minecraft</ID>
     <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val ASSET_RELOAD = "REQUIRES_ASSET_RELOAD"</ID>
     <ID>UnusedPrivateProperty:SodiumLegacyBridge.kt:SodiumLegacyBridge.Companion$private const val RENDERER_RELOAD = "REQUIRES_RENDERER_RELOAD"</ID>

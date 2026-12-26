@@ -112,6 +112,30 @@ object DefaultSettings {
     }
 
     private val TICK_TASKS = buildList {
+        add(
+            Task(
+                id = "vanilla-grass",
+                label = "Better Grass",
+                isPresent = {
+                    OnboardingFeatures.betterGrassAvailable &&
+                        (PolyPlusConfig.onboardingBetterGrassSettled || OnboardingFeatures.currentBetterGrassMode() != null)
+                },
+                apply = {
+                    if (!PolyPlusConfig.onboardingBetterGrassSettled) {
+                        val applyMode = OnboardingFeatures.shouldApplyGrassMode(
+                            PolyPlusConfig.onboardingCompleted,
+                            OnboardingFeatures.redoing,
+                            PolyPlusConfig.onboardingAnsweredCards,
+                            PolyPlusConfig.onboardingModSettingsVersion,
+                        )
+                        if (applyMode) check(OnboardingFeatures.applyBetterGrass(PolyPlusConfig.onboardingBetterGrassMode))
+                        PolyPlusConfig.onboardingBetterGrassSettled = true
+                    }
+                },
+                coveredByLegacyFlag = false,
+                retryable = true,
+            ),
+        )
         add(Task(VANILLA_OPTIONS_ID, "Minecraft options", { true }, ::applyVanillaOptions))
         add(
             Task(
@@ -623,7 +647,6 @@ object DefaultSettings {
     private fun repairCustomBlockHighlight() {
         if (!BlockHighlightPresets.isModDefault()) return
         BlockHighlightPresets.apply(BlockHighlightPresets.DEFAULT)
-        PolyPlusConfig.onboardingBlockHighlightConfig = BlockHighlightPresets.currentJson()
         logger.info("Replaced Custom Block Highlight's built-in defaults left by onboarding with the vanilla preset")
     }
 

@@ -5,14 +5,12 @@ import net.minecraft.client.gui.screens.TitleScreen
 //? if > 1.8.9
 import com.mojang.realmsclient.RealmsMainScreen
 import org.polyfrost.polyplus.client.MainMenuChoice
-import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusMainMenuConfig
-import org.polyfrost.polyplus.client.PolyPlusPauseConfig
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen
+import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyPage
 import org.polyfrost.polyplus.client.gui.lobbyshell.onboardingPending
-import org.polyfrost.polyplus.client.gui.pausescreen.PauseScreenStyle
 import org.polyfrost.polyplus.client.gui.screens.servers.ServersShellScreen
 import org.polyfrost.polyplus.client.lobby.LOBBY_LOGGER
 import org.polyfrost.polyplus.client.lobby.LobbyScene
@@ -41,6 +39,11 @@ object MainMenuReplacement {
     @JvmStatic
     fun replacesTitleScreen(): Boolean = choice() != MainMenuChoice.VANILLA
 
+    // A launcher import opens setup once without changing the player's preferred title screen.
+    @JvmStatic
+    fun shouldOpenOnTitle(): Boolean = !drawingVanillaPreview &&
+        (replacesTitleScreen() || ClientImportRuntime.leftHalfway() || ClientImportRuntime.hasPending())
+
     @JvmStatic
     fun isMenu(screen: Screen?): Boolean = screen is PolyPlusLobbyScreen || screen is PolyPlusMainMenuScreen
 
@@ -49,7 +52,7 @@ object MainMenuReplacement {
 
     @JvmStatic
     fun create(): Screen = when {
-        choice() != MainMenuChoice.POLYPLUS -> PolyPlusLobbyScreen()
+        choice() == MainMenuChoice.LOBBY -> PolyPlusLobbyScreen()
         onboardingPending() -> PolyPlusOnboardingScreen()
         else -> PolyPlusMainMenuScreen()
     }
@@ -57,18 +60,7 @@ object MainMenuReplacement {
     @JvmStatic
     fun open() = ClientPlatform.setScreen(create())
 
-    fun dismissVanillaOffer() {
-        PolyPlusConfig.vanillaOfferDismissed = true
-        PolyPlusConfig.save()
-    }
-
-    fun useVanillaOffer() {
-        PolyPlusConfig.brandedStartup = false
-        PolyPlusPauseConfig.pauseScreenStyle = PauseScreenStyle.VANILLA
-        PolyPlusPauseConfig.save()
-        dismissVanillaOffer()
-        switchTo(MainMenuChoice.POLYPLUS)
-    }
+    fun openAfterSetup() = ClientPlatform.setScreen(if (enabled()) create() else TitleScreen())
 
     @JvmStatic
     fun switchToLobby() = switchTo(MainMenuChoice.LOBBY)

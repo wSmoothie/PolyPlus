@@ -9,9 +9,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import org.polyfrost.polyplus.client.PolyPlusConfig
 import org.polyfrost.polyplus.client.PolyPlusScreensConfig
+import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 import org.polyfrost.polyplus.client.gui.OnboardingFlow
 import org.polyfrost.polyplus.client.gui.OnboardingHost
+import org.polyfrost.polyplus.client.gui.hudFirstPending
+import org.polyfrost.polyplus.client.gui.watermarkPending
 import org.polyfrost.polyplus.client.lobby.LobbyFraming
 import org.polyfrost.polyplus.privacy.PrivacyConsent
 import kotlin.math.roundToInt
@@ -24,8 +27,10 @@ internal fun onboardingPending(): Boolean =
         PrivacyConsent.needsPrompt() ||
         OnboardingFeatures.needsModSettingsChoice() ||
         OnboardingFeatures.needsMotionBlurChoice() ||
-        OnboardingFeatures.needsGuides() ||
-        !PolyPlusScreensConfig.onboardingAsked
+        hudFirstPending() ||
+        watermarkPending() ||
+        !PolyPlusScreensConfig.onboardingAsked ||
+        ClientImportRuntime.hasPending()
 
 @Composable
 internal fun BoxScope.LobbySetup(lobby: LobbyShell) {
