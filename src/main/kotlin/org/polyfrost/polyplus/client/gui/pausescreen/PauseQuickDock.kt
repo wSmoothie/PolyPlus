@@ -13,7 +13,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,7 +83,7 @@ private fun guiScale(): Int {
 }
 
 @Composable
-internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
+internal fun BoxScope.QuickDockScreen(screen: PauseView, narrow: Boolean, away: Float = 0f) {
     val reveal = rememberReveal() * (1f - away)
     val rise = if (Motion.reduced) 0f else (1f - reveal) * RISE_PIXELS
     val place = rememberPlace()
@@ -182,12 +181,13 @@ internal fun BoxScope.QuickDockScreen(screen: OneClientPauseScreen, narrow: Bool
 }
 
 @Composable
-private fun BoxScope.ToolsCard(screen: OneClientPauseScreen, narrow: Boolean, reveal: Float, rise: Float) {
+private fun BoxScope.ToolsCard(screen: PauseView, narrow: Boolean, reveal: Float, rise: Float) {
     val lift = with(LocalDensity.current) { (HUD_GUI_PIXELS * guiScale()).toDp() }
     val width = pauseWidgetWidth(narrow)
     val top = rememberLive { PolyPlusPauseConfig.compactWidgetCorner } == PauseWidgetCorner.TOP_RIGHT
-    BoxWithConstraints(Modifier.matchParentSize()) {
-        val room = if (top) maxHeight - CARD_MARGIN - lift - DOCK_RESERVE else maxHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
+    val roomHeight = pauseRoom().height
+    Box(Modifier.matchParentSize()) {
+        val room = if (top) roomHeight - CARD_MARGIN - lift - DOCK_RESERVE else roomHeight - CARD_MARGIN * 2 - CUSTOMIZE_DROP
         PauseWidgetColumn(
             screen,
             width,
@@ -221,7 +221,7 @@ private fun DockRule() {
 }
 
 @Composable
-private fun DockResume(screen: OneClientPauseScreen, where: String, narrow: Boolean) {
+private fun DockResume(screen: PauseView, where: String, narrow: Boolean) {
     val shape = PolyTheme.shape(12.dp)
     val ink = PolyTheme.current.accentTextColor
     Column(

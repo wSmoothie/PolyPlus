@@ -7,7 +7,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -76,7 +75,7 @@ private fun classicLayout(entries: List<PauseEntry>): ClassicLayout {
 }
 
 @Composable
-internal fun BoxScope.ClassicScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
+internal fun BoxScope.ClassicScreen(screen: PauseView, narrow: Boolean, away: Float = 0f) {
     val animate = rememberLive { PolyPlusPauseConfig.classicOpenAnimation }
     val reveal = (if (animate) rememberReveal() else 1f) * (1f - away)
     val rise = if (Motion.reduced) 0f else (1f - reveal) * CLASSIC_RISE
@@ -85,9 +84,10 @@ internal fun BoxScope.ClassicScreen(screen: OneClientPauseScreen, narrow: Boolea
     val state = rememberPauseState()
     val layout = classicLayout(screen.capture.entries)
     Box(Modifier.matchParentSize().graphicsLayer { alpha = reveal }.background(PolyTheme.current.pageBackground.copy(alpha = CLASSIC_DIM)))
-    BoxWithConstraints(Modifier.matchParentSize()) {
+    val roomHeight = pauseRoom().height
+    Box(Modifier.matchParentSize()) {
         val block = CLASSIC_TITLE + CLASSIC_BUTTON * CLASSIC_ROWS + CLASSIC_GAP * (CLASSIC_ROWS - 1) + CLASSIC_EXTRAS_GAP + CLASSIC_EXTRA
-        val top = ((maxHeight - block) / 2).coerceAtLeast(CLASSIC_MARGIN)
+        val top = ((roomHeight - block) / 2).coerceAtLeast(CLASSIC_MARGIN)
         Column(
             Modifier
                 .align(Alignment.TopCenter)
@@ -107,7 +107,7 @@ internal fun BoxScope.ClassicScreen(screen: OneClientPauseScreen, narrow: Boolea
         PauseWidgetColumn(
             screen,
             pauseWidgetWidth(narrow),
-            (maxHeight - CLASSIC_MARGIN * 2 - if (widgetsUp) 0.dp else CLASSIC_CUSTOMIZE_DROP).coerceAtLeast(0.dp),
+            (roomHeight - CLASSIC_MARGIN * 2 - if (widgetsUp) 0.dp else CLASSIC_CUSTOMIZE_DROP).coerceAtLeast(0.dp),
             Modifier
                 .align(if (widgetsUp) Alignment.TopEnd else Alignment.BottomStart)
                 .padding(
@@ -160,7 +160,7 @@ private fun ClassicHeader(title: String, state: PauseState, modifier: Modifier) 
 }
 
 @Composable
-private fun ClassicGrid(screen: OneClientPauseScreen, layout: ClassicLayout) {
+private fun ClassicGrid(screen: PauseView, layout: ClassicLayout) {
     val capture = screen.capture
     Column(Modifier.fillMaxWidth().blockPointer(), verticalArrangement = Arrangement.spacedBy(CLASSIC_GAP)) {
         ClassicButton(
@@ -210,7 +210,7 @@ private fun RowScope.EntryButton(entry: PauseEntry?) {
 }
 
 @Composable
-private fun ClassicExtras(screen: OneClientPauseScreen, layout: ClassicLayout) {
+private fun ClassicExtras(screen: PauseView, layout: ClassicLayout) {
     val groups by GroupsRepository.groups.collectAsState()
     val invites by PartyRepository.incomingInvites.collectAsState()
     val worldInGrid = screen.capture.entry(PauseSlot.WORLD) != null || layout.beside != null
@@ -233,14 +233,14 @@ private fun ClassicExtras(screen: OneClientPauseScreen, layout: ClassicLayout) {
 }
 
 @Composable
-private fun MoreButton(screen: OneClientPauseScreen, layout: ClassicLayout, modifier: Modifier) {
+private fun MoreButton(screen: PauseView, layout: ClassicLayout, modifier: Modifier) {
     Box(modifier.focusRequester(rememberMoreTrigger(screen.moreOpen && !screen.moreLinked))) {
         ClassicButton("More", Modifier.fillMaxWidth()) { toggleMore(screen) }
         if (screen.moreOpen) MorePopup(screen, rememberToolAnchor(true), routes = true, game = false, hidden = layout.hidden)
     }
 }
 
-private fun toggleMore(screen: OneClientPauseScreen) {
+private fun toggleMore(screen: PauseView) {
     screen.moreLinked = false
     screen.moreOpen = !screen.moreOpen
 }

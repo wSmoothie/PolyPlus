@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -101,6 +104,7 @@ import org.polyfrost.polyplus.client.gui.SocialToastHost
 import org.polyfrost.polyplus.client.gui.ThemedIcon
 import org.polyfrost.polyplus.client.gui.fadeSpec
 import org.polyfrost.polyplus.client.gui.lobbyshell.LobbyLayout
+import org.polyfrost.polyplus.client.gui.LocalScreenFit
 import org.polyfrost.polyplus.client.gui.screens.settings.PauseSettingsLayer
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -152,7 +156,7 @@ internal fun rememberReveal(): Float {
 }
 
 @Composable
-internal fun PauseRoot(screen: OneClientPauseScreen) {
+internal fun PauseRoot(screen: PauseView) {
     var measured by remember { mutableStateOf(IntSize.Zero) }
     BoxWithConstraints(
         Modifier
@@ -175,7 +179,8 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
         val widthPx = if (measured.width > 0) measured.width.toFloat() else maxWidth.value * outer.density
         val heightPx = if (measured.height > 0) measured.height.toFloat() else maxHeight.value * outer.density
         if (!usableSize(widthPx, heightPx)) return@BoxWithConstraints
-        val scale = max(minOf(widthPx / LobbyLayout.DESIGN_WIDTH, heightPx / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current), MIN_SCALE)
+        val fit = LocalScreenFit.current
+        val scale = max(minOf(widthPx / fit / LobbyLayout.DESIGN_WIDTH, heightPx / fit / LobbyLayout.DESIGN_HEIGHT, LocalMaxDensity.current), MIN_SCALE) * fit
         val density = remember(scale, outer.fontScale) { Density(usableScale(scale), usableScale(outer.fontScale)) }
         CompositionLocalProvider(LocalDensity provides density, LocalRootSize provides Size(widthPx, heightPx)) {
             Box(Modifier.fillMaxSize()) {
@@ -187,13 +192,24 @@ internal fun PauseRoot(screen: OneClientPauseScreen) {
                     else -> QuickDockScreen(screen, narrow, away)
                 }
                 PauseSettingsLayer(screen, away, if (screen.stepBack) LobbyLayout.NavbarHeight else 0.dp)
-                SocialToastHost(Modifier.padding(top = (if (screen.stepBack) LobbyLayout.Top else 24.dp) - ToastDefaults.margin))
-                PlayTogetherHooks(PauseHost)
+                // Setup's picture of this screen must not open real prompts
+                if (LocalPauseScene.current == null) {
+                    SocialToastHost(Modifier.padding(top = (if (screen.stepBack) LobbyLayout.Top else 24.dp) - ToastDefaults.margin))
+                    PlayTogetherHooks(PauseHost)
+                }
                 Curtain()
             }
         }
     }
 }
+
+/**
+ * The pause screen's size at its own scale. A layout that measured itself instead kept the size it had at the
+ * scale before a window resize, and slid out of place in the setup's pictures.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun pauseRoom(): DpSize = with(LocalDensity.current) { LocalRootSize.current.toDpSize() }
 
 @Composable
 private fun BoxScope.Curtain() {
@@ -238,8 +254,13 @@ internal fun PauseStateLine(state: PauseState) {
     }
 }
 
+internal class PauseScene(val state: PauseState, val place: PausePlace)
+
+internal val LocalPauseScene = staticCompositionLocalOf<PauseScene?> { null }
+
 @Composable
 internal fun rememberPauseState(): PauseState {
+    LocalPauseScene.current?.let { return it.state }
     val frame by rememberFrame()
     val state = PauseWorld.state()
     return remember(frame / STATE_NANOS, state.label, state.detail) { state }
@@ -249,6 +270,7 @@ private const val STATE_NANOS = 100_000_000L
 
 @Composable
 internal fun rememberPlace(): PausePlace {
+    LocalPauseScene.current?.let { return it.place }
     val frame by rememberFrame()
     return remember(frame / PLACE_NANOS) { PauseWorld.place() }
 }
@@ -345,7 +367,7 @@ private fun LinkedEntry(entry: LinkedModMenus.Entry, onDone: () -> Unit) {
 }
 
 @Composable
-internal fun LinkedModRow(screen: OneClientPauseScreen, height: Dp) {
+internal fun LinkedModRow(screen: PauseView, height: Dp) {
     val linked = remember { pauseLinkedEntries() }
     if (linked.isEmpty()) return
     val logo = remember { decodeModLogo(LinkedModMenus.logo) }
@@ -379,7 +401,7 @@ internal fun rememberMoreTrigger(open: Boolean): FocusRequester {
 
 @Composable
 internal fun MorePopup(
-    screen: OneClientPauseScreen,
+    screen: PauseView,
     anchor: PopupPositionProvider,
     routes: Boolean = false,
     game: Boolean = routes,
@@ -402,7 +424,7 @@ internal fun MorePopup(
 
 @Composable
 internal fun MorePanel(
-    screen: OneClientPauseScreen,
+    screen: PauseView,
     modifier: Modifier = Modifier,
     routes: Boolean = false,
     game: Boolean = routes,
@@ -429,7 +451,7 @@ internal fun MorePanel(
                         label = "Mods",
                         onClick = {
                             close()
-                            button.onClick(screen)
+                            screen.host?.let { button.onClick(it) }
                         },
                         icon = button.icon,
                         size = MenuItemSize.Regular,
@@ -479,7 +501,7 @@ private fun uncapturedHint(count: Int): String? = when (count) {
 }
 
 @Composable
-internal fun BoxScope.MoreDismiss(screen: OneClientPauseScreen) {
+internal fun BoxScope.MoreDismiss(screen: PauseView) {
     Box(Modifier.matchParentSize().notFocusable().control(null, { screen.moreOpen = false }, indication = false, pointerIcon = null))
 }
 
