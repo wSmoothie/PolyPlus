@@ -426,9 +426,11 @@ object OnboardingFeatures {
     fun applyTheme(light: Boolean, style: Int) {
         val active = PolyTheme.active
         if (active != null && uiStyleOf(active) == style && active.isLightTheme == light) return
-        val sameFamily = active?.takeIf { uiStyleOf(it) == style }?.familyVariant(light)
-        PolyTheme.activate(sameFamily ?: uiStyleTheme(style, light))
+        PolyTheme.activate(themeForAppearance(light, style))
     }
+
+    fun themeForAppearance(light: Boolean, style: Int): PolyThemeData =
+        PolyTheme.active?.takeIf { uiStyleOf(it) == style }?.familyVariant(light) ?: uiStyleTheme(style, light)
 
     fun themeVariant(light: Boolean): PolyThemeData? {
         val active = PolyTheme.active ?: return uiStyleTheme(UI_STYLE_POLYFROSTED, light)
