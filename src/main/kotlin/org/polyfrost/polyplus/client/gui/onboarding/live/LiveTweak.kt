@@ -1,11 +1,13 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
 
 internal enum class LiveTweak {
@@ -38,3 +40,9 @@ internal class LiveTuning(fullbright: OnboardingFeatures.Fullbright? = null) {
 }
 
 internal val LocalLiveTuning = staticCompositionLocalOf { LiveTuning() }
+
+@Composable
+internal fun LiveTweakPreview(tweak: LiveTweak, ours: Boolean, modifier: Modifier) = when (tweak) {
+    LiveTweak.SPRINT, LiveTweak.CAPES, LiveTweak.SKIN_LAYERS, LiveTweak.MOUNT -> LivePlayerPreview(tweak, ours, modifier)
+    else -> LiveWorldPreview(tweak, ours, modifier)
+}
