@@ -23,6 +23,7 @@ import org.polyfrost.polyplus.compat.Mods
 //? if > 1.8.9
 import net.minecraft.client.OptionInstance
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.roundToInt
 
 object OnboardingFeatures {
     private val logger = LogManager.getLogger("PolyPlus/Onboarding")
@@ -53,6 +54,7 @@ object OnboardingFeatures {
         classExists(SKIN_LAYERS_MOD_BASE) || classExists(LEGACY_SKIN_LAYERS_CONFIG)
     }
     val betterGammaAvailable: Boolean by lazy { classExists(BETTER_GAMMA_CONFIG) }
+    private val itemPhysicAvailable: Boolean by lazy { classExists(ITEM_PHYSIC_CONFIG) }
     val dynamicLightsAvailable: Boolean by lazy { classExists(LDL_MOD) }
     val shieldHeightAvailable: Boolean by lazy {
         hasFloatingField(OVERLAY_TWEAKS_CONFIG, SHIELD_HEIGHT)
@@ -218,15 +220,19 @@ object OnboardingFeatures {
     fun initialize() {
         eventHandler { _: TickEvent.End ->
             if (!PolyPlusConfig.animatiumItemPositionReset) resetAnimatiumItemPosition()
-            if (!PolyPlusConfig.itemPhysicDefaultApplied) disableItemPhysicByDefault()
+            // Not settled while the mod is missing, so installing it later still gets its default
+            if (!PolyPlusConfig.itemPhysicDefaultApplied && itemPhysicAvailable) disableItemPhysicByDefault()
             if (!PolyPlusConfig.onboardingCompleted) return@eventHandler
             var changed = false
             if (!PolyPlusConfig.onboardingFeaturesApplied) {
-                applyCoreSettings()
+                applyCoreSettings(keepImported = true)
                 changed = true
             }
             if (polySprintAvailable && !PolyPlusConfig.onboardingSprintApplied) {
-                applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
+                // A setting brought in from another client wins over the onboarding default
+                if (!ClientImportRuntime.importedOption(TOGGLE_SPRINT_OPTION)) {
+                    applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
+                }
                 PolyPlusConfig.onboardingSprintApplied = true
                 changed = true
             }
@@ -241,6 +247,42 @@ object OnboardingFeatures {
             }
             if (changed) PolyPlusConfig.save()
         }
+    }
+
+    /**
+     * Set by "Redo setup" until it finishes, for the pages that are otherwise asked only once (bringing a client's
+     * setup in, HUD first, motion blur) to come back with the current choices
+     */
+    val redoing: Boolean
+        get() = PolyPlusConfig.onboardingRedo && !PolyPlusConfig.onboardingCompleted || redoStarted
+
+    /** Also kept here, as an import can open another profile with its own [PolyPlusConfig] halfway through */
+    @Volatile
+    private var redoStarted = false
+
+    fun finishRedo() {
+        redoStarted = false
+        PolyPlusConfig.onboardingRedo = false
+    }
+
+    /** [from] is the folder of the profile the redo began in, when an import opened another halfway through */
+    fun resetForSetup(from: String = "") {
+        PolyPlusConfig.onboardingRedoneFrom = from
+        redoStarted = true
+        // Closing the game halfway through still leaves a redo, not a first setup
+        PolyPlusConfig.onboardingRedo = true
+        PolyPlusConfig.onboardingCompleted = false
+        PolyPlusConfig.onboardingFeaturesApplied = false
+        PolyPlusConfig.onboardingModSettingsVersion = 0
+        PolyPlusConfig.onboardingAnsweredCards = mutableListOf()
+        PolyPlusConfig.onboardingFireOverlaySettled = false
+        PolyPlusConfig.onboardingShieldHeightSettled = false
+        PolyPlusConfig.onboardingMountOpacitySettled = false
+        PolyPlusConfig.onboardingWaveyCapesSettled = false
+        PolyPlusConfig.onboardingSkinLayersSettled = false
+        PolyPlusConfig.onboardingGammaSettled = false
+        PolyPlusConfig.onboardingDynamicLightsSettled = false
+        PolyPlusConfig.save()
     }
 
     fun applySavedSettings() {
@@ -371,9 +413,11 @@ object OnboardingFeatures {
         }
     }
 
-    private fun applyCoreSettings() {
+    private fun applyCoreSettings(keepImported: Boolean = false) {
         applyTheme(PolyPlusConfig.onboardingLightTheme, PolyPlusConfig.onboardingUiStyle)
-        applyGuiScale(PolyPlusConfig.onboardingGuiScale)
+        if (!keepImported || !ClientImportRuntime.importedOption(GUI_SCALE_OPTION)) {
+            applyGuiScale(PolyPlusConfig.onboardingGuiScale)
+        }
         PolyPlusConfig.onboardingFeaturesApplied = true
     }
 
@@ -397,6 +441,14 @@ object OnboardingFeatures {
             *///?}
         }.onFailure { logger.warn("Could not apply GUI scale preference", it) }
     }
+
+    fun currentGuiScale(): Int = runCatching {
+        //? if > 1.8.9 {
+        Minecraft.getInstance().options.guiScale().get()
+        //?} else {
+        /*Minecraft.getInstance().options.guiScale
+        *///?}
+    }.getOrDefault(0)
 
     fun maxGuiScale(): Int = runCatching {
         val mc = Minecraft.getInstance()
@@ -451,6 +503,26 @@ object OnboardingFeatures {
         }.onFailure { logger.warn("Could not apply toggle sprint preference", it) }
     }
 
+    fun currentToggleSprint(): Boolean? = runCatching {
+        //? if > 1.8.9 {
+        Minecraft.getInstance().options.toggleSprint().get()
+        //?} else {
+        /*val config = Class.forName(POLYSPRINT_CONFIG)
+        config.getMethod("getToggleSprint").invoke(config.getField("INSTANCE").get(null)) as Boolean
+        *///?}
+    }.getOrNull()
+
+    fun currentMotionBlur(): Pair<Int, Int>? = runCatching {
+        val config = Class.forName(POLYBLUR_CONFIG)
+        val instance = config.getField("INSTANCE").get(null)
+        val mode = when {
+            config.getMethod("isEnabled").invoke(instance) != true -> MOTION_BLUR_DISABLED
+            config.getMethod("getBlurType").invoke(instance) == UNITY_BLUR_TYPE -> MOTION_BLUR_PERFORMANCE
+            else -> MOTION_BLUR_QUALITY
+        }
+        mode to (config.getMethod("getStrength").invoke(instance) as Float).roundToInt()
+    }.getOrNull()
+
     fun applyMotionBlur(mode: Int, strength: Int): Boolean {
         if (mode == MOTION_BLUR_UNSET) return false
         if (mode == MOTION_BLUR_KEEP) return true
@@ -491,6 +563,19 @@ object OnboardingFeatures {
         Class.forName(MOD_TOGGLE).getMethod("setEnabled", Boolean::class.javaPrimitiveType).invoke(toggle, enabled)
         true
     }.getOrDefault(false)
+
+    /** [setModToggle], also for a mod only another version sharing the profile has: OneConfig keeps those in its list */
+    internal fun setImportedToggle(modId: String, enabled: Boolean) {
+        if (setModToggle(modId, enabled)) return
+        runCatching {
+            Class.forName(MOD_TOGGLES).getMethod("setEnabled", String::class.java, Boolean::class.javaPrimitiveType)
+                .invoke(null, modId, enabled)
+        }.onFailure { logger.warn("Could not keep the imported switch of {}", modId, it) }
+    }
+
+    // The removed card was GRASS@6. An unanswered upgrade may already have a manual mod preference.
+    internal fun shouldApplyGrassMode(completed: Boolean, redo: Boolean, answers: Collection<String>, legacyVersion: Int): Boolean =
+        (!completed && !redo) || "GRASS@6" in answers || legacyVersion >= 6
 
     fun currentBetterGrassMode(): Int? = runCatching {
         if (modToggledOff(LBG_ID)) return BETTER_GRASS_OFF
@@ -820,16 +905,17 @@ object OnboardingFeatures {
     }
 
     private fun disableItemPhysicByDefault() {
-        if (!PolyPlusConfig.onboardingCompleted) {
-            runCatching {
-                val toggled = Class.forName(ITEM_PHYSIC_CONFIG).getField("toggled").get(null)
-                toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, false) // OSL saves it on shutdown
-            }.onFailure {
-                if (it !is ClassNotFoundException) {
-                    logModApplyFailure("item-physic-default", "Could not disable ItemPhysicLite by default", it)
-                }
-            }
-        }
+        if (!PolyPlusConfig.onboardingCompleted && !ClientImportRuntime.importedItemPhysics()) return applyItemPhysics(false)
+        PolyPlusConfig.itemPhysicDefaultApplied = true
+        PolyPlusConfig.save()
+    }
+
+    fun applyItemPhysics(enabled: Boolean) {
+        if (!itemPhysicAvailable) return
+        runCatching {
+            val toggled = Class.forName(ITEM_PHYSIC_CONFIG).getField("toggled").get(null)
+            toggled.javaClass.getMethod("set", Any::class.java).invoke(toggled, enabled) // OSL saves it on shutdown
+        }.onFailure { logModApplyFailure("item-physic", "Could not turn ItemPhysicLite on or off", it) }
         PolyPlusConfig.itemPhysicDefaultApplied = true
         PolyPlusConfig.save()
     }
@@ -867,11 +953,17 @@ object OnboardingFeatures {
     private const val MOD_APPLY_RETRY_MAX_MS = 60_000L
     private const val MOD_APPLY_MAX_ATTEMPTS = 10
 
+    internal fun skippedBlurMode(redo: Boolean, imported: Boolean): Int =
+        if (redo || imported) MOTION_BLUR_KEEP else MOTION_BLUR_DISABLED
+
     const val MOTION_BLUR_UNSET = -1
     const val MOTION_BLUR_DISABLED = 0
     const val MOTION_BLUR_PERFORMANCE = 1
     const val MOTION_BLUR_QUALITY = 2
     const val MOTION_BLUR_KEEP = 3
+
+    const val GUI_SCALE_OPTION = "guiScale"
+    const val TOGGLE_SPRINT_OPTION = "toggleSprint"
 
     private const val UNITY_BLUR_TYPE = 1 // blurType dropdown 0 Phosphor 1 Unity 2 Hybrid
     private const val HYBRID_BLUR_TYPE = 2
@@ -881,7 +973,7 @@ object OnboardingFeatures {
     internal const val POLYBLUR_CONFIG = "org.polyfrost.polyblur.client.PolyBlurConfig"
 
     private const val MOD_TOGGLES = "org.polyfrost.oneconfig.api.ui.v1.ModToggles"
-    private const val MOD_TOGGLE = "org.polyfrost.oneconfig.api.ui.v1.ModToggle"
+    private const val MOD_TOGGLE = "org.polyfrost.oneconfig.api.toggle.v1.ModToggle"
     private const val LBG_ID = "lambdabettergrass"
     private const val WAVEY_ID = "waveycapes"
     private const val SKIN_LAYERS_ID = "skinlayers3d"

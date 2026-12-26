@@ -63,6 +63,13 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingCompleted = false
 
     @JvmStatic @Include
+    var onboardingRedo = false
+
+    /** The folder of the profile a redo began in, when its import then opened this one */
+    @JvmStatic @Include
+    var onboardingRedoneFrom = ""
+
+    @JvmStatic @Include
     var onboardingFeaturesApplied = false
 
     @JvmStatic @Include
