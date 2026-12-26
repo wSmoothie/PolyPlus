@@ -16,9 +16,14 @@ object LauncherEnvironment {
     private const val MARKER_PROPERTY = "polyplus.launcher"
     private const val MARKER_ENV = "POLYPLUS_LAUNCHER"
 
+    private const val DIR_PROPERTY = "oneclient.launcherDir"
+
     private const val MAX_WALK_UP = 6
 
     val launcherDir: File? by lazy { findLauncherDir() }
+
+    /** Launchers that name their folder also take a new theme while open and know every style; older ones do neither */
+    val takesThemes: Boolean get() = System.getProperty(DIR_PROPERTY) != null
 
     val isOneClient: Boolean by lazy {
         when (override()) {
@@ -78,6 +83,7 @@ object LauncherEnvironment {
         System.getProperty(BRAND_PROPERTY)?.trim().equals(BRAND, ignoreCase = true)
 
     private fun findLauncherDir(): File? {
+        System.getProperty(DIR_PROPERTY)?.let(::File)?.takeIf(::isLauncherDir)?.let { return it }
         var dir: File? = runCatching { FabricLoader.getInstance().gameDir.toFile().absoluteFile }.getOrNull()
         var depth = 0
         while (dir != null && depth <= MAX_WALK_UP) {
