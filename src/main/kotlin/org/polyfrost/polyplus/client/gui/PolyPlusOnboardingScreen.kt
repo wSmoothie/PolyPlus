@@ -772,7 +772,7 @@ private fun LookAndFeelPage(
 }
 
 @Composable
-private fun ValueBadge(value: String, width: Dp, height: Dp, alignment: Alignment = Alignment.Center, dimmed: Boolean = false) {
+internal fun ValueBadge(value: String, width: Dp, height: Dp, alignment: Alignment = Alignment.Center, dimmed: Boolean = false) {
     val disabledAlpha = PolyTheme.current.disabledAlpha
     Box(
         Modifier.width(width).height(height).graphicsLayer { alpha = if (dimmed) disabledAlpha else 1f },
