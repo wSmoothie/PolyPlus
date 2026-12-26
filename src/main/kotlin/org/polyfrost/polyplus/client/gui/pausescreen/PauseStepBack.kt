@@ -92,7 +92,7 @@ private val AWAY_SHIFT = 48.dp
 private enum class PauseNavTab { Game, Wardrobe, Social }
 
 @Composable
-internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boolean, away: Float = 0f) {
+internal fun BoxScope.StepBackScreen(screen: PauseView, narrow: Boolean, away: Float = 0f) {
     val reveal = rememberReveal()
     val place = rememberPlace()
     val state = rememberPauseState()
@@ -110,11 +110,10 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             Box(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = reveal }.fillMaxWidth().height(200.dp).background(Brush.verticalGradient(listOf(ink.copy(alpha = 0f), ink.copy(alpha = 0.6f)))))
         }
     }
-    BoxWithConstraints(Modifier.matchParentSize().graphicsLayer { alpha = reveal }) {
-        val roomWidth = maxWidth
-        val roomHeight = maxHeight
+    val room = pauseRoom()
+    Box(Modifier.matchParentSize().graphicsLayer { alpha = reveal }) {
         Box(Modifier.matchParentSize().graphicsLayer { alpha = 1f - away }) {
-            if (screen.staged) AvatarTag(place.title) else if (screen.playerPreview) FlatAvatar(place.title, roomWidth, roomHeight, if (narrow) 368.dp else 472.dp)
+            if (screen.staged) AvatarTag(place.title, screen) else if (screen.playerPreview) FlatAvatar(place.title, room.width, room.height, if (narrow) 368.dp else 472.dp)
         }
         LobbyDarkChrome { StepBackNav(screen) }
         LobbyDarkChrome {
@@ -139,7 +138,7 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
             }
         }
         val toolsWidth = pauseWidgetWidth(narrow)
-        val widgetRoom = maxHeight - LobbyLayout.NavbarHeight - LobbyLayout.Gap - LobbyLayout.BarHeight - TOOLS_GAP - LobbyLayout.Margin
+        val widgetRoom = room.height - LobbyLayout.NavbarHeight - LobbyLayout.Gap - LobbyLayout.BarHeight - TOOLS_GAP - LobbyLayout.Margin
         Column(
             Modifier
                 .align(Alignment.BottomStart)
@@ -162,7 +161,7 @@ internal fun BoxScope.StepBackScreen(screen: OneClientPauseScreen, narrow: Boole
 }
 
 @Composable
-private fun StepBackRows(screen: OneClientPauseScreen, rowHeight: Dp) {
+private fun StepBackRows(screen: PauseView, rowHeight: Dp) {
     val capture = screen.capture
     capture.entry(PauseSlot.OPTIONS)?.let { MenuRow(it.glyph, it.label, height = rowHeight, enabled = it.enabled, tooltip = it.tooltip, onClick = it.press) }
     if (screen.canWorldOptions) MenuRow(asset("globe-01"), "World options", height = rowHeight, onClick = screen::openWorldOptions)
@@ -191,7 +190,7 @@ private fun StepBackRows(screen: OneClientPauseScreen, rowHeight: Dp) {
 }
 
 @Composable
-private fun StepBackNav(screen: OneClientPauseScreen) {
+private fun StepBackNav(screen: PauseView) {
     val groups by GroupsRepository.groups.collectAsState()
     val invites by PartyRepository.incomingInvites.collectAsState()
     Row(
@@ -225,7 +224,7 @@ private fun StepBackNav(screen: OneClientPauseScreen) {
 }
 
 @Composable
-private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
+private fun PartyBar(screen: PauseView, modifier: Modifier) {
     val party by PartyRepository.party.collectAsState()
     Row(
         modifier.height(LobbyLayout.BarHeight).pauseGlass().padding(start = (LobbyLayout.BarHeight - BAR_HEAD) / 2, end = 12.dp),
@@ -251,17 +250,17 @@ private fun PartyBar(screen: OneClientPauseScreen, modifier: Modifier) {
                     }
                 }
             },
-            controls = { Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen) }.takeIf { screen.online }) } },
+            controls = { Box(Modifier.centerVerticallyExact()) { PartyActions(current, onVoice = { SocialOverlay.openVoice(screen.host) }.takeIf { screen.online }) } },
         )
         if (screen.online) PartyInviteCards(PauseHost)
     }
 }
 
 @Composable
-private fun BoxScope.AvatarTag(where: String) {
+private fun BoxScope.AvatarTag(where: String, screen: PauseView) {
     val frame by rememberFrame()
     val root = LocalRootSize.current
-    val spot = remember(frame) { Offset(PauseStage.tagX, PauseStage.tagY) }
+    val spot = remember(frame) { screen.tagSpot ?: Offset(PauseStage.tagX, PauseStage.tagY) }
     AvatarTagCard(
         where,
         Modifier

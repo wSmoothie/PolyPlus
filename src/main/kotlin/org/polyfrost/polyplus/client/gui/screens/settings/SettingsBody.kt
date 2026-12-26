@@ -66,6 +66,8 @@ import org.polyfrost.design.ui.components.TooltipBox
 import org.polyfrost.design.ui.components.TooltipPlacement
 import org.polyfrost.design.ui.components.selectableRow
 import org.polyfrost.design.ui.theme.PolyTheme
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
+import org.polyfrost.polyplus.client.gui.buildStep
 import org.polyfrost.polyplus.client.gui.wheelScrollsHorizontally
 import org.polyfrost.polyplus.client.utils.ClientPlatform
 import org.polyfrost.polyplus.client.gui.PolyPlusOneConfigIntegration
@@ -104,7 +106,10 @@ private const val WORLD_OPTIONS_ID = "minecraft:worldoptions"
 @Composable
 internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) {
     val nodes = remember { SettingsPages.nodes(builtInEntries(), trailingEntries()) }
-    val restored = remember { resolve(nodes, SettingsMemory.restore(parent())) }
+    val picture = LocalSetupPicture.current
+    val restored = remember {
+        resolve(nodes, if (picture) SettingsSelection(SettingsCategory.Video.entryId) else SettingsMemory.restore(parent()))
+    }
     var category by remember { mutableStateOf(restored.category) }
     val tabs = remember { mutableStateMapOf<String, String>().apply { restored.tab?.let { put(restored.category, it) } } }
     var query by remember { mutableStateOf("") }
@@ -116,8 +121,10 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
     val leaving: () -> Screen? = { parent().also { SettingsMemory.leaving(SettingsSelection(node.id, tab.id), it) } }
     val selection = SettingsSelection(node.id, tab.id)
     val shown = remember { ClientPlatform.currentScreen() }
-    SideEffect { SettingsMemory.showing(shown, parent(), selection) }
-    DisposableEffect(shown) { onDispose { SettingsMemory.hidden(shown) } }
+    if (!picture) {
+        SideEffect { SettingsMemory.showing(shown, parent(), selection) }
+        DisposableEffect(shown) { onDispose { SettingsMemory.hidden(shown) } }
+    }
     val activate = { entry: SettingsEntry ->
         val external = entry.external
         query = ""
@@ -142,6 +149,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
     }
     val searching = query.isNotBlank()
     if (searching) EscapeCloses { query = "" }
+    val step = buildStep(LAST_STEP)
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(RailWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SearchField(query, { query = it.take(MAX_QUERY) }, Modifier.fillMaxWidth(), placeholder = "Search settings", size = ControlSize.Regular)
@@ -151,7 +159,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
         Box(Modifier.weight(1f).fillMaxHeight()) {
             Column(Modifier.fillMaxSize().then(if (searching) Modifier.unplaced() else Modifier)) {
                 CompositionLocalProvider(LocalSettingsFocus provides focus) {
-                    CategoryContent(node, tab, pick, leaving)
+                    if (step >= LAST_STEP) CategoryContent(node, tab, pick, leaving)
                 }
             }
             if (searching) {
@@ -166,7 +174,7 @@ internal fun SettingsBody(parent: () -> Screen?, modifier: Modifier = Modifier) 
 @Composable
 private fun ColumnScope.CategoryContent(node: SettingsNode, tab: SettingsTab, pick: (SettingsTab) -> Unit, leaving: () -> Screen?) {
     key(node.id) {
-        CategorySession(node)
+        if (!LocalSetupPicture.current) CategorySession(node)
         if (node.tabs.size > 1) {
             val tabScroll = rememberScrollState()
             ScrollContainer(
@@ -340,7 +348,8 @@ private fun VideoPage() {
             revision++
         }
     }
-    DisposableEffect(Unit) {
+    // Ending it saves the options and sets the fullscreen mode again
+    if (!LocalSetupPicture.current) DisposableEffect(Unit) {
         val session = SettingsPlatform.beginVideo()
         onDispose { SettingsPlatform.endVideo(session) }
     }
@@ -583,3 +592,6 @@ private fun RangeRow(row: SettingRow, label: String, kind: SettingKind.Range, ch
         )
     }
 }
+
+// A picture of the settings shows its list first, then the page beside it
+private const val LAST_STEP = 1

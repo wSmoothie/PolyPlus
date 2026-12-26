@@ -53,26 +53,27 @@ import net.minecraft.client.input.MouseButtonEvent
 
 private const val QUIT_SETTLE_NANOS = 500_000_000L
 
-class OneClientPauseScreen(
+internal class OneClientPauseScreen(
     val vanilla: PauseScreen,
     private val style: PauseScreenStyle,
     customizing: Boolean = false,
-    internal val fromVanilla: Boolean = false,
-) : OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous) {
-    internal val capture = PauseCapture(vanilla)
-    internal val stepBack = style == PauseScreenStyle.STEP_BACK || style == PauseScreenStyle.STEP_BACK_FLAT
-    internal val classic = style == PauseScreenStyle.CLASSIC
+    override val fromVanilla: Boolean = false,
+) : OneConfigComposeScreen(previous = null, renderMode = OneConfigComposeScreen.RenderMode.Continuous), PauseView {
+    override val host: Screen get() = this
+    override val capture = PauseCapture(vanilla)
+    override val stepBack = style == PauseScreenStyle.STEP_BACK || style == PauseScreenStyle.STEP_BACK_FLAT
+    override val classic = style == PauseScreenStyle.CLASSIC
     internal val stages: Boolean get() = style == PauseScreenStyle.STEP_BACK && (!Motion.reduced || PolyPlusPauseConfig.spotlightCameraPan)
-    internal var staged by mutableStateOf(false)
+    override var staged by mutableStateOf(false)
         private set
-    internal var moreOpen by mutableStateOf(false)
-    internal var moreLinked by mutableStateOf(false)
-    internal var customizeOpen by mutableStateOf(customizing)
-    internal var settingsOpen by mutableStateOf(false)
+    override var moreOpen by mutableStateOf(false)
+    override var moreLinked by mutableStateOf(false)
+    override var customizeOpen by mutableStateOf(customizing)
+    override var settingsOpen by mutableStateOf(false)
         private set
-    internal var playerPreview by mutableStateOf(!stepBack || PolyPlusPauseConfig.flatPausePlayerPreview)
+    override var playerPreview by mutableStateOf(!stepBack || PolyPlusPauseConfig.flatPausePlayerPreview)
     private var decided = false
-    internal var resumeBounds = Rect.Zero
+    override var resumeBounds = Rect.Zero
     private var resumeArmed = false
     private var resumed = false
     private var quitPinned = false
@@ -105,7 +106,7 @@ class OneClientPauseScreen(
         }
     }
 
-    internal fun quitPositioned(coords: LayoutCoordinates) {
+    override fun quitPositioned(coords: LayoutCoordinates) {
         quitCoords = coords
         followQuit()
     }
@@ -138,7 +139,7 @@ class OneClientPauseScreen(
 
     override val dimBackground: Boolean get() = false
 
-    internal fun resyncMenu() = capture.sync(width, height)
+    override fun resyncMenu() = capture.sync(width, height)
 
     private fun keepUp() {
         followQuit()
@@ -235,38 +236,38 @@ class OneClientPauseScreen(
         settingsOpen = true
     }
 
-    internal fun closeGameSettings() {
+    override fun closeGameSettings() {
         settingsOpen = false
     }
 
-    internal fun resume() {
+    override fun resume() {
         if (resumed) return
         resumed = true
         val entry = capture.entry(PauseSlot.RESUME)
         if (entry != null) entry.press() else closeIfCurrent()
     }
 
-    internal fun closeIfCurrent() {
+    override fun closeIfCurrent() {
         if (ClientPlatform.currentScreen() === this) ClientPlatform.setScreen(null)
     }
 
-    internal fun openClassic() {
+    override fun openClassic() {
         moreOpen = false
         PauseRouter.openClassic(vanilla)
     }
 
-    internal fun toggleCustomize() {
+    override fun toggleCustomize() {
         moreOpen = false
         settingsOpen = false
         if (customizeOpen) closeCustomize() else customizeOpen = true
     }
 
-    internal fun closeCustomize() {
+    override fun closeCustomize() {
         customizeOpen = false
         if (fromVanilla && PauseRouter.shownStyle() == PauseScreenStyle.VANILLA) PauseRouter.openClassic(vanilla)
     }
 
-    internal fun restyle(next: PauseScreenStyle) {
+    override fun restyle(next: PauseScreenStyle) {
         PolyPlusPauseConfig.pauseScreenStyle = next
         PauseRouter.restyled(next)
         val _ = runCatching { PolyPlusPauseConfig.save() }
@@ -275,32 +276,32 @@ class OneClientPauseScreen(
         ClientPlatform.setScreen(OneClientPauseScreen(vanilla, next, customizing = true))
     }
 
-    internal fun openSocial() = SocialOverlay.open(this)
+    override fun openSocial() = SocialOverlay.open(this)
 
-    internal fun openHost() = SocialOverlay.openHostCurrentWorld(this)
+    override fun openHost() = SocialOverlay.openHostCurrentWorld(this)
 
-    internal val canWorldOptions: Boolean get() = WorldOptionsPlatform.available
+    override val canWorldOptions: Boolean get() = WorldOptionsPlatform.available
 
-    internal fun openWorldOptions() = WorldOptions.open(this)
+    override fun openWorldOptions() = WorldOptions.open(this)
 
-    internal fun openWardrobe() {
+    override fun openWardrobe() {
         PauseRouter.holdPause()
         PauseRouter.openWardrobe(vanilla)
     }
 
-    internal fun openSettings() {
+    override fun openSettings() {
         PauseRouter.holdPause()
         PolyPlusOneConfigIntegration.openSettings()
     }
 
-    internal fun openMods() {
+    override fun openMods() {
         PauseRouter.holdPause()
         PolyPlusOneConfigIntegration.openMods()
     }
 
-    internal val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
+    override val online: Boolean get() = PrivacyConsent.allowsOnlineServices()
 
-    internal val canHost: Boolean
+    override val canHost: Boolean
         get() = online && PauseWorldAccess.singleplayer && capture.entry(PauseSlot.WORLD) == null
 
     @Composable
@@ -332,7 +333,7 @@ object PauseRouter {
 
     fun openCustomize(from: Screen) {
         val pause = from as? PauseScreen ?: return
-        ClientPlatform.setScreen(OneClientPauseScreen(pause, PauseScreenStyle.STEP_BACK_FLAT, customizing = true, fromVanilla = true))
+        ClientPlatform.setScreen(OneClientPauseScreen(pause, PauseScreenStyle.DEFAULT, customizing = true, fromVanilla = true))
     }
 
     internal fun openClassic(screen: Screen) {

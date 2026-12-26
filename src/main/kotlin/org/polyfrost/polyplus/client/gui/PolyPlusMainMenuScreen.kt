@@ -117,6 +117,7 @@ import java.util.WeakHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -204,20 +205,11 @@ class PolyPlusMainMenuScreen :
         LaunchedEffect(Unit) {
             withFrameNanos { }
             launch(Dispatchers.IO) { FeaturedServers.warmUp() }
-            val serverLoad = async(Dispatchers.IO) {
-                val saved = runCatching { ServerList(mc).apply { load() } }.getOrNull()
-                PolyPlusRecentServers.recent().take(QUICKPLAY_MAX).map { QuickplayEntry.Server(recentServerData(it, saved), it.lastPlayed) }
-            }
-            val worldLoad = async {
-                HostWorldManager.loadWorlds()
-                    .filter { it.compat != HostWorldManager.Compat.INCOMPATIBLE && !it.requiresConversion }
-                    .map { QuickplayEntry.World(it) }
-            }
             val assetLoad = async(Dispatchers.IO) {
                 MainMenuRasterAssets.preload()
                 Outfit
             }
-            quickplay = (serverLoad.await() + worldLoad.await()).sortedByDescending { it.lastPlayed }.take(QUICKPLAY_MAX)
+            quickplay = loadQuickplay(mc)
             assetLoad.await()
         }
 
@@ -301,14 +293,6 @@ class PolyPlusMainMenuScreen :
         BadModsDialog()
     }
 
-    private fun recentServerData(server: RecentServer, saved: ServerList?): ServerData =
-        saved?.let { list -> (0 until list.size()).map { list.get(it) }.firstOrNull { it.ip.equals(server.ip, ignoreCase = true) } } ?:
-            //? if > 1.8.9 {
-            ServerData(server.name, server.ip, ServerData.Type.OTHER)
-            //?} else {
-            /*ServerData(server.name, server.ip, false)
-            *///?}
-
     private fun connectTo(mc: Minecraft, server: ServerData) {
         //? if > 1.8.9 {
         val address = ServerAddress.parseString(server.ip)
@@ -366,6 +350,42 @@ private class MenuActions(
 )
 
 internal fun mcGuiScale(): Int = Minecraft.getInstance().window.guiScale/*? if > 1.8.9 && < 1.21.11 {*//*.toInt()*//*?}*/
+
+/**
+ * The v1 menu as onboarding pictures it: the real layout with this player's recent servers and worlds,
+ * but no server pings and no buttons that do anything
+ */
+@Composable
+internal fun MainMenuPreview(screen: Screen) {
+    var quickplay by remember { mutableStateOf<List<QuickplayEntry>?>(null) }
+    LaunchedEffect(Unit) { quickplay = loadQuickplay(Minecraft.getInstance()) }
+    val none = {}
+    val realms = PolyPlusMainMenuConfig.realmsSupported() && !PolyPlusMainMenuConfig.hideMainMenuRealms
+    MainMenu(screen, mcGuiScale(), MenuActions(none, {}, none, if (realms) none else null, none, none, none, none, {}), quickplay, NO_PINGS)
+}
+
+private const val NO_PINGS = -1
+
+private suspend fun loadQuickplay(mc: Minecraft): List<QuickplayEntry> = coroutineScope {
+    val serverLoad = async(Dispatchers.IO) {
+        val saved = runCatching { ServerList(mc).apply { load() } }.getOrNull()
+        PolyPlusRecentServers.recent().take(QUICKPLAY_MAX).map { QuickplayEntry.Server(recentServerData(it, saved), it.lastPlayed) }
+    }
+    val worldLoad = async {
+        HostWorldManager.loadWorlds()
+            .filter { it.compat != HostWorldManager.Compat.INCOMPATIBLE && !it.requiresConversion }
+            .map { QuickplayEntry.World(it) }
+    }
+    (serverLoad.await() + worldLoad.await()).sortedByDescending { it.lastPlayed }.take(QUICKPLAY_MAX)
+}
+
+private fun recentServerData(server: RecentServer, saved: ServerList?): ServerData =
+    saved?.let { list -> (0 until list.size()).map { list.get(it) }.firstOrNull { it.ip.equals(server.ip, ignoreCase = true) } } ?:
+        //? if > 1.8.9 {
+        ServerData(server.name, server.ip, ServerData.Type.OTHER)
+        //?} else {
+        /*ServerData(server.name, server.ip, false)
+        *///?}
 
 @Composable
 private fun MainMenu(
@@ -648,7 +668,7 @@ private fun FeaturedServerCard(modifier: Modifier, pingTick: Int, actions: MenuA
     val campaign = server.featured ?: return
     val data = remember(server.id, server.address) { MainMenuFeaturedServer.serverData(server) }
 
-    LaunchedEffect(data) { MainMenuServerPings.start(this, listOf(data)) }
+    LaunchedEffect(data) { if (pingTick != NO_PINGS) MainMenuServerPings.start(this, listOf(data)) }
     // reading the state makes Compose recompose this when it changes
     @Suppress("UNUSED_EXPRESSION") pingTick
 

@@ -33,8 +33,8 @@ internal enum class RealmsTab { Realms, Invites }
 
 internal class RealmsNotice(val id: UUID, val message: String, val label: String, val url: RealmsLink, val dismissable: Boolean)
 
-class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
-    ShellScreen(shell, vanilla.lastScreen) {
+internal class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
+    ShellScreen(shell, vanilla.lastScreen), RealmsView {
     private val mc = Minecraft.getInstance()
     private var subscription: DataFetcher.Subscription? = null
     private var checking = false
@@ -44,37 +44,37 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
     private var pendingPopups: List<RealmsNotification.InfoPopup> = emptyList()
     private var visitNotifications: List<RealmsNotification.VisitUrl> = emptyList()
 
-    internal var availability by mutableStateOf<RealmsAvailability.Result?>(null)
+    override var availability by mutableStateOf<RealmsAvailability.Result?>(null)
         private set
-    internal var servers by mutableStateOf<List<RealmsServer>?>(null)
+    override var servers by mutableStateOf<List<RealmsServer>?>(null)
         private set
-    internal var onlinePlayers by mutableStateOf<RealmsServerPlayerLists?>(null)
+    override var onlinePlayers by mutableStateOf<RealmsServerPlayerLists?>(null)
         private set
-    internal var inviteCount by mutableIntStateOf(0)
+    override var inviteCount by mutableIntStateOf(0)
         private set
-    internal var trialAvailable by mutableStateOf(false)
+    override var trialAvailable by mutableStateOf(false)
         private set
-    internal var newsLink by mutableStateOf<RealmsLink?>(null)
+    override var newsLink by mutableStateOf<RealmsLink?>(null)
         private set
-    internal var unreadNews by mutableStateOf(false)
+    override var unreadNews by mutableStateOf(false)
         private set
-    internal var notices by mutableStateOf<List<RealmsNotice>>(emptyList())
+    override var notices by mutableStateOf<List<RealmsNotice>>(emptyList())
         private set
-    internal var slow by mutableStateOf(false)
+    override var slow by mutableStateOf(false)
         private set
-    internal var tab by mutableStateOf(RealmsTab.Realms)
+    override var tab by mutableStateOf(RealmsTab.Realms)
         private set
-    internal var invites by mutableStateOf<List<PendingInvite>?>(null)
+    override var invites by mutableStateOf<List<PendingInvite>?>(null)
         private set
-    internal var invitesFailed by mutableStateOf(false)
+    override var invitesFailed by mutableStateOf(false)
         private set
     private val answered = HashSet<String>()
     private var unseenNotice: RealmsNotification? = null
-    internal var inviteProblem by mutableStateOf<String?>(null)
+    override var inviteProblem by mutableStateOf<String?>(null)
         private set
-    internal var answering by mutableStateOf<Set<String>>(emptySet())
+    override var answering by mutableStateOf<Set<String>>(emptySet())
         private set
-    internal var leaving by mutableStateOf<RealmsServer?>(null)
+    override var leaving by mutableStateOf<RealmsServer?>(null)
 
     override val shellTitle: String get() = "Realms"
 
@@ -96,12 +96,12 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         }, mc)
     }
 
-    internal fun recheck() {
+    override fun recheck() {
         if (checking) return
         availability = null
     }
 
-    internal fun openAvailabilityDetails() {
+    override fun openAvailabilityDetails() {
         availability?.createErrorScreen(this)?.let(::open)
     }
 
@@ -127,7 +127,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         loadNotifications()
     }
 
-    internal fun refresh() {
+    override fun refresh() {
         slow = false
         loadingSince = System.currentTimeMillis()
         RealmsMainScreen.refreshServerList()
@@ -135,35 +135,35 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         if (tab == RealmsTab.Invites) loadInvites()
     }
 
-    internal fun selectTab(next: RealmsTab) {
+    override fun selectTab(next: RealmsTab) {
         tab = next
         if (next == RealmsTab.Invites) loadInvites()
     }
 
-    internal fun isMine(server: RealmsServer): Boolean = mc.isLocalPlayer(server.ownerUUID)
+    override fun isMine(server: RealmsServer): Boolean = mc.isLocalPlayer(server.ownerUUID)
 
-    internal fun play(server: RealmsServer) = RealmsMainScreen.play(server, this)
+    override fun play(server: RealmsServer) = RealmsMainScreen.play(server, this)
 
-    internal fun configure(server: RealmsServer) {
+    override fun configure(server: RealmsServer) {
         if (!isMine(server)) return
         ensureVanilla()
         open(RealmsCompat.configureScreen(vanilla, server))
     }
 
-    internal fun invite(server: RealmsServer) {
+    override fun invite(server: RealmsServer) {
         if (!isMine(server)) return
         ensureVanilla()
         open(RealmsCompat.inviteScreen(vanilla, server))
     }
 
-    internal fun setUp(server: RealmsServer) {
+    override fun setUp(server: RealmsServer) {
         ensureVanilla()
         open(RealmsCompat.createRealmScreen(vanilla, server))
     }
 
-    internal fun renew(server: RealmsServer) = RealmsCompat.renew(server, this)
+    override fun renew(server: RealmsServer) = RealmsCompat.renew(server, this)
 
-    internal fun leave(server: RealmsServer) {
+    override fun leave(server: RealmsServer) {
         leaving = null
         servers = servers?.filterNot { it.id == server.id }
         async({ it.uninviteMyselfFrom(server.id) }, { RealmsMainScreen.refreshServerList() }) { error ->
@@ -172,9 +172,9 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         }
     }
 
-    internal fun buy() = open(RealmsCompat.buyScreen(this, trialAvailable) { joinWithCode() })
+    override fun buy() = open(RealmsCompat.buyScreen(this, trialAvailable) { joinWithCode() })
 
-    internal fun joinWithCode() {
+    override fun joinWithCode() {
         val from = ClientPlatform.currentScreen() ?: this
         val screen = RealmsCompat.joinWithCodeScreen(from) {
             ClientPlatform.setScreen(this)
@@ -183,7 +183,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         open(screen)
     }
 
-    internal fun openNews() {
+    override fun openNews() {
         val link = newsLink ?: return
         RealmsCompat.confirmLink(this, link)
         if (!unreadNews) return
@@ -193,9 +193,9 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         unreadNews = false
     }
 
-    internal fun openNotice(notice: RealmsNotice) = RealmsCompat.confirmLink(this, notice.url)
+    override fun openNotice(notice: RealmsNotice) = RealmsCompat.confirmLink(this, notice.url)
 
-    internal fun dismissNotice(id: UUID) {
+    override fun dismissNotice(id: UUID) {
         async({ it.notificationsDismiss(listOf(id)) }, {
             visitNotifications = visitNotifications.filterNot { it.dismissable() && it.uuid() == id }
             notices = notices.filterNot { it.dismissable && it.id == id }
@@ -246,7 +246,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         async({ it.notificationsSeen(ids) }, { seenNotices.addAll(ids) })
     }
 
-    internal fun loadInvites() {
+    override fun loadInvites() {
         invitesFailed = false
         inviteProblem = null
         RealmsMainScreen.refreshPendingInvites()
@@ -256,7 +256,7 @@ class RealmsShellScreen(shell: ScreenShell, val vanilla: RealmsMainScreen) :
         }
     }
 
-    internal fun answer(invite: PendingInvite, accept: Boolean) {
+    override fun answer(invite: PendingInvite, accept: Boolean) {
         val id = invite.inviteId
         if (id in answering) return
         answering = answering + id

@@ -7,6 +7,7 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
+import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
 import org.polyfrost.polyplus.client.gui.PlayerFace
@@ -133,6 +134,7 @@ import org.polyfrost.polyplus.client.gui.SocialBorderColor
 import org.polyfrost.polyplus.client.gui.SocialFieldShape
 import org.polyfrost.polyplus.client.gui.CopyrightText
 import org.polyfrost.polyplus.client.gui.SocialHoverBorder
+import org.polyfrost.polyplus.client.gui.buildStep
 import org.polyfrost.polyplus.client.gui.events.EventRevealHost
 import org.polyfrost.polyplus.client.gui.events.EventTagPill
 import org.polyfrost.polyplus.client.gui.events.EventsPage
@@ -158,6 +160,7 @@ import org.polyfrost.polyplus.client.gui.menuwardrobe.WardrobePage
 import org.polyfrost.polyplus.client.gui.platformLabel
 import org.polyfrost.polyplus.client.gui.rememberAccountsPanelState
 import org.polyfrost.polyplus.client.gui.serveredit.ServerEditDialog
+import org.polyfrost.polyplus.client.gui.screens.PageViewport
 import org.polyfrost.polyplus.client.gui.screens.settings.SettingsLobbyPage
 import org.polyfrost.polyplus.client.gui.singleplayer.SingleplayerPage
 import org.polyfrost.polyplus.client.gui.replays.ReplaysPage
@@ -301,8 +304,21 @@ private fun AccountsDock(lobby: LobbyShell) {
     ) { AccountsPanelContent(state) }
 }
 
+/**
+ * The lobby's home page laid out as the real one, for onboarding's main menu picture. The 3D scene goes underneath
+ * separately; nothing here pings servers, reacts to the live scene or opens anything.
+ */
 @Composable
-private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int) {
+internal fun LobbyPreview(screen: Screen) {
+    val lobby = remember(screen) { LobbyShell(screen, LobbyPage.Home).also { it.servers.preview() } }
+    PageViewport {
+        val root = LocalRootSize.current
+        LobbyChrome(lobby, screen, lobby.feed, IntSize(root.width.roundToInt(), root.height.roundToInt()), 0, preview = true)
+    }
+}
+
+@Composable
+private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyFeed, root: IntSize, notch: Int, preview: Boolean = false) {
     LobbyDarkChrome {
         val sceneScrim = PolyTheme.current.pageBackground.copy(alpha = 1f)
         Box(
@@ -328,7 +344,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     val festive = EventsStage.festive()
     val doors = EventsStage.doors()
     val board = EventsStage.boardDoors()
-    SideEffect {
+    if (!preview) SideEffect {
         LobbyGift.wanted = wanted
         LobbyGift.festive = festive
         LobbyGift.home = lobby.page == LobbyPage.Home && lobby.calm()
@@ -336,8 +352,8 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         if (LobbyAdvent.doors != board) LobbyAdvent.doors = board
     }
     val claiming = EventsRepository.claiming
-    LaunchedEffect(claiming) { EventsStage.settleCharge() }
-    Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
+    if (!preview) LaunchedEffect(claiming) { EventsStage.settleCharge() }
+    if (!preview) Box(Modifier.fillMaxSize().offset { if (revealing) IntOffset(0, root.height * 2) else IntOffset.Zero }.a11yRegion(A11yRegion.Page).focusWhenShown(lobby.page != LobbyPage.Home, lobby.page)) { when (lobby.page) {
         LobbyPage.Home -> {
             Box(Modifier.fillMaxSize().pointerHoverIcon(if (LobbyGift.hovered != null || LobbyAdvent.hovered != null) PointerIcon.Hand else PointerIcon.Default).avatarTaps(lobby, notch))
             SceneTags(lobby, feed, root, notch)
@@ -379,7 +395,8 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
 
         LobbyPage.Settings -> SettingsLobbyPage(lobby)
     } }
-    LobbyDarkChrome { Navbar(lobby, screen) }
+    val step = buildStep(LAST_STEP)
+    if (step >= NAVBAR_STEP) LobbyDarkChrome { Navbar(lobby, screen) }
     val home = lobby.page == LobbyPage.Home
     val social = !LobbyPage.Social.hidden
     val stackChat by Motion.animateFloatAsState(if (home && social) 1f else 0f, spring())
@@ -387,7 +404,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
     val barChatWidth by Motion.animateDpAsState(if (barChatShown) LobbyLayout.ChatWidth else 0.dp, spring(visibilityThreshold = Dp.VisibilityThreshold))
     var dockTiles by remember { mutableIntStateOf(0) }
     var stackRest by remember { mutableIntStateOf(0) }
-    BoxWithConstraints(
+    if (step >= BAR_STEP) BoxWithConstraints(
         Modifier
             .align(Alignment.BottomStart)
             .padding(start = LobbyLayout.Margin, end = LobbyLayout.BarEnd, bottom = LobbyLayout.Margin)
@@ -401,7 +418,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
             if (home) {
                 val widgetRoom = stackHeight - LobbyLayout.Top - LobbyLayout.Gap - STACK_ROW_GAP - with(density) { stackRest.toDp() }
                 val widgetScope = remember(lobby, screen, stackWidth) { LobbyWidgetScope(lobby, screen, stackWidth) }
-                if (widgetRoom > 0.dp) {
+                if (widgetRoom > 0.dp && step >= WIDGETS_STEP) {
                     WidgetColumn(WidgetSurface.LOBBY, stackWidth, widgetRoom, { panel(it) }, widgetScope, Modifier.padding(bottom = STACK_ROW_GAP), LobbyLayout.PanelRadius)
                 }
             }
@@ -433,7 +450,7 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
         }
     }
     val playAway by animateFloatAsState(if (((lobby.customizeOpen || lobby.accountsOpen) && home) || lobby.page == LobbyPage.Wardrobe || lobby.page == LobbyPage.Settings) 1f else 0f, fadeSpec(tween(PLAY_SLIDE_MILLIS, easing = FastOutSlowInEasing)))
-    if (playAway < 1f) {
+    if (playAway < 1f && step >= LAST_STEP) {
         PlayUnit(
             lobby,
             Modifier
@@ -446,12 +463,13 @@ private fun BoxScope.LobbyChrome(lobby: LobbyShell, screen: Screen, feed: LobbyF
                 .a11yRegion(A11yRegion.Play),
         )
     }
-    Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Scene)) {
+    if (!preview) Box(Modifier.fillMaxSize().a11yRegion(A11yRegion.Scene)) {
         CustomizePanel(lobby)
         AccountsDock(lobby)
     }
-    EventRevealHost(lobby.page, if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
+    if (!preview) EventRevealHost(lobby.page, if (lobby.page != LobbyPage.Events) ({ lobby.show(LobbyPage.Events) }) else null)
     if (!PolyPlusMainMenuConfig.hideMainMenuFooter) LobbyDarkChrome { Footer(screen) }
+    if (preview) return
     if (lobby.page != LobbyPage.Social) {
         SocialToastHost(Modifier.padding(top = LobbyLayout.Top - ToastDefaults.margin))
     }
@@ -485,7 +503,8 @@ private fun ChatDock(lobby: LobbyShell, width: Dp, panelWidth: Dp, fill: Boolean
         Modifier
     }
     Box(Modifier.clip(shape).revealWidth(width, panelWidth).then(action)) {
-        ChatPanel(open, panelWidth, fill)
+        // Showing the real chat would mark its messages as read
+        ChatPanel(open && !LocalSetupPicture.current, panelWidth, fill)
     }
 }
 
@@ -1129,3 +1148,8 @@ private class LobbyWidgetScope(private val lobby: LobbyShell, private val screen
 
     override fun openCustomize() = lobby.openCustomize(CustomizePage.Widgets)
 }
+
+private const val NAVBAR_STEP = 1
+private const val BAR_STEP = 2
+private const val WIDGETS_STEP = 3
+private const val LAST_STEP = 4
