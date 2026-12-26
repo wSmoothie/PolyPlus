@@ -1795,7 +1795,7 @@ private fun GuideShot(path: String) {
 }
 
 @Composable
-private fun Header(kicker: String, title: String) {
+internal fun Header(kicker: String, title: String) {
     val width = LocalPanelWidth.current
     Text(kicker, modifier = Modifier.offset(0.dp, 35.dp).width(width.dp), style = PolyTheme.current.typography.heading.copy(fontWeight = FontWeight.Normal), textAlign = TextAlign.Center)
     Text(title, modifier = Modifier.offset(0.dp, 66.dp).width(width.dp), style = PolyTheme.current.typography.body.copy(fontSize = 32.sp), textAlign = TextAlign.Center)
