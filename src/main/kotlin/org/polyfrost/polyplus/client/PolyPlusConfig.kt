@@ -157,9 +157,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var oneConfigSection = true
 
     @JvmStatic @Include
-    var vanillaOfferDismissed = false
-
-    @JvmStatic @Include
     var watermarkAsked = false
 
     @JvmStatic @Include
@@ -309,9 +306,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
     var onboardingDynamicLightsSettled = false
 
     @JvmStatic @Include
-    var onboardingGuidesShown = 0
-
-    @JvmStatic @Include
     var onboardingGammaEnabled = false
 
     @JvmStatic @Include
@@ -322,12 +316,6 @@ object PolyPlusConfig : Config("${PolyPlusConstants.ID}.json", "${PolyPlusConsta
 
     @JvmStatic @Include
     var onboardingGammaSettled = false
-
-    @JvmStatic @Include
-    var onboardingBlockHighlightConfig = ""
-
-    @JvmStatic @Include
-    var onboardingBlockHighlightSettled = false
 
     @JvmStatic
     @Switch(

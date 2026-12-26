@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinTitleScreen {
     @Inject(method = "init", at = @At("HEAD"), cancellable = true)
     private void polyplus$replaceMainMenu(CallbackInfo ci) {
-        if (MainMenuReplacement.replacesTitleScreen() && !MainMenuReplacement.alreadyOpen()) {
+        if (MainMenuReplacement.shouldOpenOnTitle() && !MainMenuReplacement.alreadyOpen()) {
             MainMenuReplacement.open();
             ci.cancel();
         }
@@ -42,7 +42,7 @@ public class MixinTitleScreen {
     private void polyplus$replaceMainMenu(Operation<Void> original) {
         original.call();
         if (Minecraft.getInstance().screen != (Object) this) return;
-        if (MainMenuReplacement.replacesTitleScreen() && !MainMenuReplacement.alreadyOpen()) {
+        if (MainMenuReplacement.shouldOpenOnTitle() && !MainMenuReplacement.alreadyOpen()) {
             MainMenuReplacement.open();
             return;
         }

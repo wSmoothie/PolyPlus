@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Setup can bring your HUD and settings profiles over from Lunar Client or Dawn when the OneClient launcher passes them on
+- Setup lets you pick vanilla or OneClient for each menu and see it full size first
+
+### Changed
+
+- Setup has a new look with live previews of each option
+
 ### Fixed
 
+- Setup no longer restarts over the vanilla title screen
 - Player heads show your new skin right after you change it, including in the Tab player list
 
 ## [2.8.0] - 2026-12-25

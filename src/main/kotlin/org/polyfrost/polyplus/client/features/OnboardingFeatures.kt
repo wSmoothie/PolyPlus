@@ -61,40 +61,28 @@ object OnboardingFeatures {
     }
 
     enum class ModCard(val introducedIn: Int, val perVersion: Boolean = false) {
-        GRASS(6),
         FIRE_OVERLAY(1),
         SHIELD_HEIGHT(1),
         MOUNT(1),
         CAPES(6),
         SKIN_LAYERS(6),
         GAMMA(7, perVersion = true),
-
-        // 5: re-offered, onboarding used to seed it with CBH's own defaults instead of vanilla
-        BLOCK_HIGHLIGHT(5),
         DYNAMIC_LIGHTS(4),
     }
 
     val ModCard.available: Boolean
         get() = when (this) {
-            ModCard.GRASS -> betterGrassAvailable
             ModCard.FIRE_OVERLAY -> fireOverlayAvailable
             ModCard.SHIELD_HEIGHT -> shieldHeightAvailable
             ModCard.MOUNT -> mountOpacityAvailable
             ModCard.CAPES -> waveyCapesAvailable
             ModCard.SKIN_LAYERS -> skinLayersAvailable
             ModCard.GAMMA -> betterGammaAvailable && currentFullbright() != null
-            ModCard.BLOCK_HIGHLIGHT -> BlockHighlightPresets.available
             ModCard.DYNAMIC_LIGHTS -> dynamicLightsAvailable
         }
 
-    val modsPageAvailable: Boolean
-        get() = polySprintAvailable || modCardCount > 0
-
     val availableCards: List<ModCard>
         get() = ModCard.entries.filter { it.available }
-
-    val modCardCount: Int
-        get() = availableCards.size
 
     @JvmStatic
     fun needsModSettingsChoice(): Boolean = newModCards(availableCards).isNotEmpty()
@@ -140,78 +128,17 @@ object OnboardingFeatures {
 
     private val ModCard.settled: Boolean
         get() = when (this) {
-            ModCard.GRASS -> PolyPlusConfig.onboardingBetterGrassSettled
             ModCard.FIRE_OVERLAY -> PolyPlusConfig.onboardingFireOverlaySettled
             ModCard.SHIELD_HEIGHT -> PolyPlusConfig.onboardingShieldHeightSettled
             ModCard.MOUNT -> PolyPlusConfig.onboardingMountOpacitySettled
             ModCard.CAPES -> PolyPlusConfig.onboardingWaveyCapesSettled
             ModCard.SKIN_LAYERS -> PolyPlusConfig.onboardingSkinLayersSettled
             ModCard.GAMMA -> PolyPlusConfig.onboardingGammaSettled
-            ModCard.BLOCK_HIGHLIGHT -> PolyPlusConfig.onboardingBlockHighlightSettled
             ModCard.DYNAMIC_LIGHTS -> PolyPlusConfig.onboardingDynamicLightsSettled
         }
 
     private val ModCard.pending: Boolean
         get() = !settled && answered && available
-
-    val guidedCards: List<ModCard> = listOf(
-        ModCard.GRASS,
-        ModCard.FIRE_OVERLAY,
-        ModCard.SHIELD_HEIGHT,
-        ModCard.MOUNT,
-        ModCard.BLOCK_HIGHLIGHT
-    )
-
-    internal fun guideFlag(card: ModCard): Int = guidedCards.indexOf(card).let { if (it < 0) 0 else 1 shl it }
-
-    @JvmStatic
-    fun pendingGuides(): List<ModCard> {
-        if (!PolyPlusConfig.onboardingCompleted) return emptyList()
-        return guidedCards.filter { card ->
-            guideNeeded(
-                card,
-                shown = PolyPlusConfig.onboardingGuidesShown,
-                answered = card.answered,
-                available = card.available,
-                movedFromDefault = card.movedFromDefault(),
-            )
-        }
-    }
-
-    internal fun guideNeeded(
-        card: ModCard,
-        shown: Int,
-        answered: Boolean,
-        available: Boolean,
-        movedFromDefault: Boolean,
-    ): Boolean = card in guidedCards &&
-        shown and guideFlag(card) == 0 &&
-        available &&
-        answered &&
-        movedFromDefault
-
-    @JvmStatic
-    fun needsGuides(): Boolean = pendingGuides().isNotEmpty()
-
-    fun markGuidesShown(cards: Collection<ModCard>) {
-        PolyPlusConfig.onboardingGuidesShown = cards.fold(PolyPlusConfig.onboardingGuidesShown) { mask, card ->
-            mask or guideFlag(card)
-        }
-    }
-
-    private fun ModCard.movedFromDefault(): Boolean = when (this) {
-        ModCard.GRASS -> (currentBetterGrassMode() ?: BETTER_GRASS_FANCY) != BETTER_GRASS_FANCY
-
-        ModCard.FIRE_OVERLAY ->
-            (currentFireOverlayHeight() ?: FIRE_OVERLAY_MAX) < FIRE_OVERLAY_MAX - 0.001 ||
-                (currentFireOverlayOpacity() ?: FIRE_OPACITY_VANILLA) < FIRE_OPACITY_VANILLA - 0.5f
-
-        ModCard.SHIELD_HEIGHT -> (currentShieldHeight() ?: SHIELD_HEIGHT_MAX) < SHIELD_HEIGHT_MAX - 0.001f
-
-        ModCard.MOUNT -> (currentHorseOpacity() ?: HORSE_OPACITY_MAX) < HORSE_OPACITY_MAX - 0.001f
-
-        else -> false
-    }
 
     @JvmStatic
     fun needsMotionBlurChoice(): Boolean =
@@ -285,13 +212,13 @@ object OnboardingFeatures {
         PolyPlusConfig.save()
     }
 
-    fun applySavedSettings() {
+    fun applySavedSettings(applySprint: Boolean, applyBlur: Boolean) {
         applyCoreSettings()
         if (polySprintAvailable) {
-            applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
+            if (applySprint) applyToggleSprint(PolyPlusConfig.onboardingToggleSprint)
             PolyPlusConfig.onboardingSprintApplied = true
         }
-        if (applyMotionBlur(PolyPlusConfig.onboardingMotionBlurMode, PolyPlusConfig.onboardingMotionBlur)) {
+        if (applyBlur && applyMotionBlur(PolyPlusConfig.onboardingMotionBlurMode, PolyPlusConfig.onboardingMotionBlur)) {
             PolyPlusConfig.onboardingPolyBlurApplied = true
         }
         applyPendingModOptions(force = true)
@@ -314,12 +241,6 @@ object OnboardingFeatures {
         if (!hasPendingModOptions()) return false
 
         var changed = false
-        if (ModCard.GRASS.pending) {
-            if (applyBetterGrass(PolyPlusConfig.onboardingBetterGrassMode)) {
-                PolyPlusConfig.onboardingBetterGrassSettled = true
-                changed = true
-            }
-        }
         val fireOverlayPending = ModCard.FIRE_OVERLAY.pending
         val shieldHeightPending = ModCard.SHIELD_HEIGHT.pending
         if (fireOverlayPending || shieldHeightPending) {
@@ -364,12 +285,6 @@ object OnboardingFeatures {
                 )
             ) {
                 PolyPlusConfig.onboardingGammaSettled = true
-                changed = true
-            }
-        }
-        if (ModCard.BLOCK_HIGHLIGHT.pending) {
-            if (applyBlockHighlight(PolyPlusConfig.onboardingBlockHighlightConfig)) {
-                PolyPlusConfig.onboardingBlockHighlightSettled = true
                 changed = true
             }
         }
@@ -852,13 +767,6 @@ object OnboardingFeatures {
         true
     }.onFailure {
         logModApplyFailure("bettergamma-key", "Could not rebind the BetterGamma toggle key", it)
-    }.getOrDefault(false)
-
-    fun applyBlockHighlight(json: String): Boolean = runCatching {
-        if (json.isNotBlank()) BlockHighlightPresets.applyJson(json)
-        true
-    }.onFailure {
-        logModApplyFailure("block-highlight", "Could not apply the Custom Block Highlight preset", it)
     }.getOrDefault(false)
 
     private fun dynamicLightsConfig(): Any {

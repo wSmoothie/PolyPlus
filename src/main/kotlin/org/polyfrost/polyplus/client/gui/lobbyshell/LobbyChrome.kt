@@ -7,6 +7,7 @@ import org.polyfrost.design.ui.ExperimentalDesignUiApi
 import org.polyfrost.compose.host.controller.focusWhenShown
 import org.polyfrost.design.ui.components.rememberHoverState
 import org.polyfrost.polyplus.client.events.EventsRepository
+import org.polyfrost.polyplus.client.features.ClientImportRuntime
 import org.polyfrost.polyplus.client.gui.LocalSetupPicture
 import org.polyfrost.polyplus.client.gui.KitDangerColor
 import org.polyfrost.design.ui.a11y.Motion
@@ -279,7 +280,9 @@ internal fun LobbyRoot(lobby: LobbyShell, screen: Screen) {
         }
         BadModsDialog()
     }
-    LinkedModNotices(screen, lobby.setup || lobby.tour != null)
+    val deferNotices = lobby.setup || lobby.tour != null
+    if (!deferNotices) LaunchedEffect(Unit) { ClientImportRuntime.reportDeferredSkips() }
+    LinkedModNotices(screen, deferNotices)
 }
 
 @Composable
@@ -868,7 +871,6 @@ private fun MoreMenu(lobby: LobbyShell, integrations: List<ModIntegrationButton>
         if (lobby.page == LobbyPage.Home) {
             add(MenuAction(I18n.get("polyplus.mainmenu.hideInterface"), { onClose(); lobby.hideUi() }, icon = "eye-off", shortcutHint = lobby.hideKeyName, size = MenuItemSize.Regular))
         }
-        add(MenuAction("Replay tour", { onClose(); lobby.replayTour() }, icon = SOCIAL_ASSETS + "play-circle.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to OneClient v1 main menu", { onClose(); MainMenuReplacement.switchToPolyPlusMenu() }, icon = SOCIAL_ASSETS + "logo.svg", size = MenuItemSize.Regular))
         add(MenuAction("Switch to vanilla main menu", { onClose(); MainMenuReplacement.switchToVanilla() }, icon = SOCIAL_ASSETS + "minecraft-block.svg", size = MenuItemSize.Regular))
         if (!PolyPlusMainMenuConfig.hideMainMenuModButtons) {
@@ -880,6 +882,8 @@ private fun MoreMenu(lobby: LobbyShell, integrations: List<ModIntegrationButton>
             val painter = button.painter ?: return@forEach
             add(MenuAction(button.tooltip, { onClose(); button.onClick(screen) }, painter = painter, badge = badgeLabel(button.badge()), size = MenuItemSize.Regular))
         }
+        add(MenuAction("Redo setup", { onClose(); lobby.redoSetup() }, icon = SOCIAL_ASSETS + "refresh-cw-01.svg", size = MenuItemSize.Regular))
+        add(MenuAction("Replay tour", { onClose(); lobby.replayTour() }, icon = SOCIAL_ASSETS + "play-circle.svg", size = MenuItemSize.Regular))
     }
     MenuList(entries, {}, Modifier.width(MORE_MENU_WIDTH.dp), MenuItemSize.Regular)
 }

@@ -16,8 +16,6 @@ object BlockHighlightPresets {
 
     private const val FIRST_OPEN_MARKER = ".cbh_info"
 
-    val NAMES = listOf("vanilla", "classic", "fancy", "sweat", "trans")
-    val LABELS = listOf("Vanilla", "Classic", "Fancy", "Sweat", "Trans")
     const val DEFAULT = "vanilla"
 
     val available: Boolean by lazy {
@@ -44,10 +42,6 @@ object BlockHighlightPresets {
 
     fun isModDefault(): Boolean =
         JsonParser.parseString(currentJson()) == JsonParser.parseString(gson().toJson(config().getConstructor().newInstance()))
-
-    fun presetJsons(): Map<String, String> = NAMES.mapNotNull { name ->
-        runCatching { name to presetJson(name) }.getOrNull()
-    }.toMap()
 
     fun apply(name: String) = applyJson(presetJson(name))
 

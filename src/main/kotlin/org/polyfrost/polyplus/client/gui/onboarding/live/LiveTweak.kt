@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import org.polyfrost.polyplus.client.features.OnboardingFeatures
+import org.polyfrost.polyplus.client.gui.onboarding.flow.ModReads
 
 internal enum class LiveTweak {
     CAPES,
@@ -29,14 +30,29 @@ internal object LiveOurs {
     const val DYNAMIC_LIGHTS_MODE = 2
 }
 
-/** The sliders, on OneClient's values */
-internal class LiveTuning(fullbright: OnboardingFeatures.Fullbright? = null) {
+/** The sliders, on OneClient's values unless [kept] says the player already lowered one */
+internal class LiveTuning(fullbright: OnboardingFeatures.Fullbright? = null, kept: ModReads? = null) {
+    private val fire = kept?.takeIf { it.lowFire }
     var brightness by mutableFloatStateOf(fullbright?.brightness ?: OnboardingFeatures.FULLBRIGHT_MAX)
     var smoothFade by mutableStateOf(fullbright?.smooth ?: true)
-    var fireHeight by mutableDoubleStateOf(LiveOurs.FIRE_HEIGHT)
-    var fireOpacity by mutableFloatStateOf(LiveOurs.FIRE_OPACITY)
-    var shieldHeight by mutableFloatStateOf(LiveOurs.SHIELD_HEIGHT)
-    var horseOpacity by mutableFloatStateOf(LiveOurs.HORSE_OPACITY)
+    var fireHeight by mutableDoubleStateOf(fire?.fireHeight ?: LiveOurs.FIRE_HEIGHT)
+    var fireOpacity by mutableFloatStateOf(fire?.fireOpacity ?: LiveOurs.FIRE_OPACITY)
+    var shieldHeight by mutableFloatStateOf(kept?.shield?.takeIf { kept.lowShield } ?: LiveOurs.SHIELD_HEIGHT)
+    var horseOpacity by mutableFloatStateOf(kept?.horse?.takeIf { kept.clearMount } ?: LiveOurs.HORSE_OPACITY)
+
+    /** Takes over [before]'s sliders on the [answered] cards no import has values for */
+    fun keepFrom(before: LiveTuning, answered: (LiveTweak) -> Boolean) {
+        if (answered(LiveTweak.FIRE)) {
+            fireHeight = before.fireHeight
+            fireOpacity = before.fireOpacity
+        }
+        if (answered(LiveTweak.SHIELD)) shieldHeight = before.shieldHeight
+        if (answered(LiveTweak.MOUNT)) horseOpacity = before.horseOpacity
+        if (answered(LiveTweak.FULLBRIGHT)) {
+            brightness = before.brightness
+            smoothFade = before.smoothFade
+        }
+    }
 }
 
 internal val LocalLiveTuning = staticCompositionLocalOf { LiveTuning() }
