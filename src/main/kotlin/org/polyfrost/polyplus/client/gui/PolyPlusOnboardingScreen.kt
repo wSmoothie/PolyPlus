@@ -2363,7 +2363,7 @@ private fun DrawScope.drawPixelArt(
     }
 }
 
-private fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, alpha: Float = 1f) {
+internal fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, alpha: Float = 1f) {
     val target = width / height
     val source = image.width.toFloat() / image.height.toFloat()
     val sourceWidth: Int
@@ -2383,7 +2383,7 @@ private fun DrawScope.drawCover(image: PolyBitmap, width: Float, height: Float, 
     drawPoly { it.image(image, 0f, 0f, width, height, u0, v0, u1, v1, color, FilterQuality.Low) }
 }
 
-private fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
+internal fun loadOnboardingImage(path: String): PolyBitmap? = runCatching {
     val bytes = PolyPlusOnboardingScreen::class.java.getResourceAsStream("/$path")!!.use { it.readBytes() }
     PolyBitmap.decode(bytes)
 }.getOrNull()
