@@ -1,7 +1,12 @@
 package org.polyfrost.polyplus.client.gui.onboarding.live
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 //? if > 1.8.9 {
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import net.minecraft.world.phys.Vec3
 import kotlin.math.cos
 import kotlin.math.sin
@@ -44,3 +49,18 @@ internal class LivePauseTag {
 
 /** [tag] null is the Full style's still, first-person view; a tag asks for Spotlight's stepped-back view of the player */
 internal class LivePauseShot(val tag: LivePauseTag?)
+
+@Composable
+internal fun LivePauseBackdrop(tag: LivePauseTag?, modifier: Modifier) {
+    //? if > 1.8.9 {
+    val stage = remember(tag) { LivePlayerStage(LiveTweak.SKIN_LAYERS, false, LivePauseShot(tag)) }
+    val slot = remember(stage) { RenderBlocksSlot("polyplus_live_pause", stage) }
+    DisposableEffect(stage) {
+        LivePlayerScene.attach(stage.actor)
+        onDispose { LivePlayerScene.detach(stage.actor) }
+    }
+    Box(modifier) { RenderBlocksCanvas(slot, Modifier.matchParentSize()) }
+    //?} else {
+    /*RenderScreenPreview(RenderScreenKind.BACKDROP, modifier)
+    *///?}
+}
