@@ -46,7 +46,7 @@ public class MixinScreen {
             CallbackInfo ci
     ) {
         Screen self = (Screen) (Object) this;
-        if (MainMenuReplacement.enabled() && !Mods.INSTANCE.getSmoothLoadingScreen() && Minecraft.getInstance().level == null
+        if (MainMenuReplacement.enabled() && !MainMenuReplacement.drawingVanillaPreview && !Mods.INSTANCE.getSmoothLoadingScreen() && Minecraft.getInstance().level == null
                 && (self instanceof ConnectScreen || self instanceof DisconnectedScreen || self instanceof GenericMessageScreen || self instanceof ProgressScreen)) {
             graphics.fill(0, 0, self.width, self.height, 0xFF0B1013);
             ci.cancel();

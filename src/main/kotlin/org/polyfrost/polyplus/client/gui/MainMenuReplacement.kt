@@ -23,6 +23,10 @@ object MainMenuReplacement {
     private var lobbyFailed = false
     private var vanillaServerList = false
 
+    /** Set while onboarding draws a picture of a vanilla screen, so the lobby's dark join/leave background stays out of it */
+    @JvmField
+    var drawingVanillaPreview = false
+
     internal fun choice(): MainMenuChoice {
         val chosen = PolyPlusMainMenuConfig.mainMenu
         return if (chosen == MainMenuChoice.LOBBY && lobbyFailed) MainMenuChoice.VANILLA else chosen
