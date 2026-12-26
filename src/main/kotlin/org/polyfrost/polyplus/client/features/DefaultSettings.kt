@@ -244,7 +244,8 @@ object DefaultSettings {
                 id = "item-physic-lite",
                 label = "ItemPhysicLite",
                 isPresent = { modLoaded(ITEM_PHYSIC_ID) && findClass(ITEM_PHYSIC_CONFIG) != null },
-                apply = ::disableItemPhysic,
+                // An import or setup that already settled it keeps that choice
+                apply = { if (!PolyPlusConfig.itemPhysicDefaultApplied && !ClientImportRuntime.importedItemPhysics()) disableItemPhysic() },
                 coveredByLegacyFlag = false,
             ),
         )
@@ -312,6 +313,7 @@ object DefaultSettings {
     @JvmStatic
     fun applyVsyncBeforeWindow() {
         if (!loaded || PolyPlusConfig.defaultSettingsApplied || VANILLA_OPTIONS_ID in applied) return
+        if (imported("enableVsync")) return
         runCatching { Minecraft.getInstance().options.enableVsync().set(false) }
             .onFailure { logger.warn("Could not turn vsync off before window creation", it) }
     }
@@ -399,19 +401,25 @@ object DefaultSettings {
     private fun applyVanillaOptions() {
         val options = Minecraft.getInstance().options ?: return
         //? if > 1.8.9 {
-        options.enableVsync().set(false)
-        options.framerateLimit().set(ClientPlatform.unlimitedFramerate)
-        options.entityShadows().set(false)
+        if (!imported("enableVsync")) options.enableVsync().set(false)
+        if (!imported("maxFps")) options.framerateLimit().set(ClientPlatform.unlimitedFramerate)
+        if (!imported("entityShadows")) options.entityShadows().set(false)
         //?} else {
-        /*options.vsync = false
-        Display.setVSyncEnabled(false)
-        options.fpsLimit = ClientPlatform.unlimitedFramerate
-        options.entityShadows = false
+        /*if (!imported("enableVsync")) {
+            options.vsync = false
+            Display.setVSyncEnabled(false)
+        }
+        if (!imported("maxFps")) options.fpsLimit = ClientPlatform.unlimitedFramerate
+        if (!imported("entityShadows")) options.entityShadows = false
         *///?}
         options.save()
     }
 
+    /** Options another client's settings brought in keep the player's value over these defaults */
+    private fun imported(key: String): Boolean = ClientImportRuntime.importedOption(key)
+
     private fun liftRealFramerateCap() {
+        if (imported("maxFps")) return
         //? if > 1.8.9 {
         val option = Minecraft.getInstance().options.framerateLimit()
         if (option.get() != 260 || ClientPlatform.unlimitedFramerate == 260) return
@@ -426,6 +434,7 @@ object DefaultSettings {
     }
 
     fun applyMonitorGuiScale() {
+        if (imported(OnboardingFeatures.GUI_SCALE_OPTION)) return
         val options = Minecraft.getInstance().options ?: return
         //? if > 1.8.9 {
         if (options.guiScale().get() != 0) return
@@ -481,6 +490,7 @@ object DefaultSettings {
     //? if >= 1.21.4 {
     private fun reduceFpsOnlyWhenMinimized() {
         val options = Minecraft.getInstance().options ?: return
+        if (imported("inactivityFpsLimit")) return
         if (options.inactivityFpsLimit().get() != InactivityFpsLimit.AFK) return
         options.inactivityFpsLimit().set(InactivityFpsLimit.MINIMIZED)
         options.save()
@@ -491,6 +501,7 @@ object DefaultSettings {
     //? if >= 1.21.11 {
     private fun disableTextureFiltering() {
         val options = Minecraft.getInstance().options ?: return
+        if (imported("textureFiltering")) return
         if (options.textureFiltering().get() != TextureFilteringMethod.RGSS) return
         options.textureFiltering().set(TextureFilteringMethod.NONE)
         options.save()
